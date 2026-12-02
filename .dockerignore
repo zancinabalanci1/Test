@@ -28,3 +28,8 @@ README.md
 !.git/config
 !.git/packed-refs
 !.git/refs/heads/**
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/TestResults
+**/CoverageReport

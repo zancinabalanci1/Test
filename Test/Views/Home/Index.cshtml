@@ -1,0 +1,57 @@
+@{
+    ViewData["Title"] = "Domov";
+}
+
+<section class="hero rounded-4 p-4 p-md-5 mb-4 text-white">
+    <h1 class="display-6 fw-semibold">Rezervirajte telovadnico ali športni prostor</h1>
+    <p class="lead mb-4">
+        Poiščite prost termin v telovadnicah, dvoranah in na igriščih v vašem mestu –
+        brez telefonskih klicev in osebnih obiskov.
+    </p>
+
+    <form asp-controller="Prostori" asp-action="Index" method="get" class="row g-2" role="search">
+        <div class="col-md-9">
+            <label for="Iskanje" class="visually-hidden">Naziv ali lokacija</label>
+            <input id="Iskanje" name="Iskanje" class="form-control form-control-lg"
+                   placeholder="Npr. Maribor, telovadnica, Tabor ..." />
+        </div>
+        <div class="col-md-3 d-grid">
+            <button type="submit" class="btn btn-light btn-lg fw-semibold">
+                <i class="bi bi-search"></i> Išči
+            </button>
+        </div>
+    </form>
+</section>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-geo-alt text-primary"></i> Poiščite prostor</h2>
+                <p class="card-text text-muted">Iščite po nazivu ali lokaciji in filtrirajte po vrsti, ceni in kapaciteti.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-calendar-week text-primary"></i> Izberite termin</h2>
+                <p class="card-text text-muted">Preverite razpoložljivost in rezervirajte enkraten ali ponavljajoč se termin.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-check2-circle text-primary"></i> Prejmite potrditev</h2>
+                <p class="card-text text-muted">Upravljalec prostora potrdi rezervacijo, vi pa prejmete obvestilo.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="text-center mt-4">
+    <a class="btn btn-primary" asp-controller="Prostori" asp-action="Index">
+        Prikaži vse športne prostore <i class="bi bi-arrow-right"></i>
+    </a>
+</div>

@@ -1,0 +1,14 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Napaka";
+}
+
+<h1 class="text-danger">Prišlo je do napake.</h1>
+<p>Pri obdelavi zahteve je šlo nekaj narobe. Poskusite znova.</p>
+
+@if (Model.ShowRequestId)
+{
+    <p class="text-muted small">
+        Oznaka zahteve: <code>@Model.RequestId</code>
+    </p>
+}

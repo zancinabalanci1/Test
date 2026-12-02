@@ -1,0 +1,44 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Test.Models;
+
+namespace Test.Data
+{
+    /// <summary>
+    /// Podatkovni kontekst aplikacije. Deduje od IdentityDbContext, zato vsebuje tudi
+    /// tabele za uporabnike in vloge (registracija, prijava).
+    /// </summary>
+    public class ApplicationDbContext : IdentityDbContext
+    {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+            : base(options)
+        {
+        }
+
+        public DbSet<SportniProstor> SportniProstori => Set<SportniProstor>();
+
+        public DbSet<Rezervacija> Rezervacije => Set<Rezervacija>();
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            builder.Entity<SportniProstor>(entity =>
+            {
+                // SQLite ne zna primerjati ali razvrščati tipa decimal, zato ceno hranimo kot REAL.
+                entity.Property(p => p.CenaNaUro).HasConversion<double>();
+                entity.HasIndex(p => p.Mesto);
+            });
+
+            builder.Entity<Rezervacija>(entity =>
+            {
+                entity.HasOne(r => r.SportniProstor)
+                    .WithMany(p => p.Rezervacije)
+                    .HasForeignKey(r => r.SportniProstorId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(r => new { r.SportniProstorId, r.Zacetek });
+            });
+        }
+    }
+}

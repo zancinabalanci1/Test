@@ -5,6 +5,8 @@ USER $APP_UID
 WORKDIR /app
 
 ENV ASPNETCORE_HTTP_PORTS=8080
+# SQLite baza: /tmp je v zabojniku vedno zapisljiv (uporabnik $APP_UID nima pravic za /app)
+ENV ConnectionStrings__DefaultConnection="Data Source=/tmp/rezervacije.db"
 EXPOSE 8080
 
 #Gradnja aplikacije

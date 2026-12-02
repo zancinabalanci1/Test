@@ -1,0 +1,69 @@
+@model SportniProstor
+@{
+    ViewData["Title"] = Model.Naziv;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Domov</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Športni prostori</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Naziv</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            @if (!string.IsNullOrEmpty(Model.SlikaUrl))
+            {
+                <img src="@Model.SlikaUrl" class="card-img-top prostor-slika" alt="@Model.Naziv" />
+            }
+            else
+            {
+                <div class="prostor-glava prostor-glava-velika d-flex align-items-center justify-content-center rounded-top">
+                    <i class="bi @Model.Tip.Ikona()"></i>
+                </div>
+            }
+            <div class="card-body">
+                <span class="badge text-bg-primary mb-2">@Model.Tip.PrikaznoIme()</span>
+                <h1 class="h3">@Model.Naziv</h1>
+                <p class="text-muted">
+                    <i class="bi bi-geo-alt"></i> @Model.Naslov, @Model.Mesto
+                </p>
+
+                <h2 class="h5 mt-4">Opis</h2>
+                <p>@(string.IsNullOrWhiteSpace(Model.Opis) ? "Upravljalec še ni dodal opisa." : Model.Opis)</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">Osnovni podatki</h2>
+                <dl class="row mb-0">
+                    <dt class="col-6">Cena</dt>
+                    <dd class="col-6">@Model.CenaNaUro.ToString("0.##") € / uro</dd>
+
+                    <dt class="col-6">Kapaciteta</dt>
+                    <dd class="col-6">do @Model.Kapaciteta oseb</dd>
+
+                    <dt class="col-6">Delovni čas</dt>
+                    <dd class="col-6">@Model.DelovniCasOpis</dd>
+
+                    <dt class="col-6">Mesto</dt>
+                    <dd class="col-6">@Model.Mesto</dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-white border-0 d-grid gap-2">
+                @* Rezervacija pride v US-11 / US-12 *@
+                <button type="button" class="btn btn-primary" disabled title="Na voljo kmalu">
+                    <i class="bi bi-calendar-plus"></i> Rezerviraj termin
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Nazaj na seznam
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,6 +1,13 @@
 @Test_HostAddress = http://localhost:5001
 
-GET {{Test_HostAddress}}/weatherforecast/
-Accept: application/json
+### Domača stran
+GET {{Test_HostAddress}}/
 
-###
+### Seznam športnih prostorov (US-06, US-07)
+GET {{Test_HostAddress}}/Prostori?Iskanje=Maribor&Tip=0&MaxCena=50&Razvrsti=1
+
+### Podrobnosti prostora (US-08)
+GET {{Test_HostAddress}}/Prostori/Podrobnosti/1
+
+### Health check
+GET {{Test_HostAddress}}/health
