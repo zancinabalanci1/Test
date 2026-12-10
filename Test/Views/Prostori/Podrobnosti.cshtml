@@ -56,10 +56,9 @@
                 </dl>
             </div>
             <div class="card-footer bg-white border-0 d-grid gap-2">
-                @* Rezervacija pride v US-11 / US-12 *@
-                <button type="button" class="btn btn-primary" disabled title="Na voljo kmalu">
-                    <i class="bi bi-calendar-plus"></i> Rezerviraj termin
-                </button>
+                <a class="btn btn-primary" asp-controller="Rezervacije" asp-action="Koledar" asp-route-id="@Model.Id">
+                    <i class="bi bi-calendar-plus"></i> Preveri razpoložljivost in rezerviraj
+                </a>
                 <a asp-action="Index" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left"></i> Nazaj na seznam
                 </a>

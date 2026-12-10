@@ -2,9 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Test.Models
 {
-    /// <summary>
-    /// Rezervacija termina v športnem prostoru (osnova za US-11 do US-19).
-    /// </summary>
+    
     public class Rezervacija
     {
         public int Id { get; set; }
@@ -13,9 +11,7 @@ namespace Test.Models
 
         public SportniProstor? SportniProstor { get; set; }
 
-        /// <summary>
-        /// Id prijavljenega uporabnika, ki je ustvaril rezervacijo.
-        /// </summary>
+       
         [Required]
         public string UporabnikId { get; set; } = string.Empty;
 

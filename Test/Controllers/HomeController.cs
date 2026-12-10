@@ -6,7 +6,6 @@ namespace Test.Controllers
 {
     public class HomeController : Controller
     {
-        // GET: /
         public IActionResult Index()
         {
             return View();
@@ -22,3 +21,4 @@ namespace Test.Controllers
         }
     }
 }
+ 

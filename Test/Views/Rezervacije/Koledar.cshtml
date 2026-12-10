@@ -1,0 +1,139 @@
+@model KoledarViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Razpoložljivost – " + Model.Prostor.Naziv;
+    var jePrijavljen = User.Identity?.IsAuthenticated == true;
+    var odIso = Model.ZacetniDan.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var napaka = TempData[Test.Controllers.RezervacijeController.KljucNapake] as string;
+    var povratniUrl = Url.Action("Koledar", "Rezervacije", new { id = Model.Prostor.Id, od = odIso });
+}
+
+@functions {
+    private static readonly string[] ImenaDni = ["ned", "pon", "tor", "sre", "čet", "pet", "sob"];
+
+    private static string ImeDneva(DateOnly datum) => ImenaDni[(int)datum.DayOfWeek];
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Prostori" asp-action="Index">Športni prostori</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Prostori" asp-action="Podrobnosti" asp-route-id="@Model.Prostor.Id">@Model.Prostor.Naziv</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Razpoložljivost</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">@Model.Prostor.Naziv</h1>
+        <p class="text-muted mb-0">
+            <i class="bi bi-geo-alt"></i> @Model.Prostor.Naslov, @Model.Prostor.Mesto ·
+            <i class="bi bi-clock"></i> @Model.Prostor.DelovniCasOpis ·
+            @Model.Prostor.CenaNaUro.ToString("0.##") € / uro
+        </p>
+    </div>
+
+    <div class="d-flex gap-2 align-items-center">
+        @if (Model.ImaPrejsnjiTeden)
+        {
+            <a class="btn btn-outline-secondary" asp-action="Koledar" asp-route-id="@Model.Prostor.Id"
+               asp-route-od="@Model.PrejsnjiTeden.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" title="Prejšnji teden">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+        }
+        <form asp-action="Koledar" asp-route-id="@Model.Prostor.Id" method="get" class="d-flex gap-2">
+            <label for="od" class="visually-hidden">Od dneva</label>
+            <input id="od" name="od" type="date" class="form-control" value="@odIso" />
+            <button type="submit" class="btn btn-outline-primary">Prikaži</button>
+        </form>
+        <a class="btn btn-outline-secondary" asp-action="Koledar" asp-route-id="@Model.Prostor.Id"
+           asp-route-od="@Model.NaslednjiTeden.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" title="Naslednji teden">
+            <i class="bi bi-chevron-right"></i>
+        </a>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(napaka))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+
+@if (!jePrijavljen)
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i>
+        Za rezervacijo termina se
+        <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@povratniUrl">prijavite</a>
+        ali <a asp-area="Identity" asp-page="/Account/Register" asp-route-returnUrl="@povratniUrl">registrirajte</a>.
+    </div>
+}
+
+<div class="d-flex flex-wrap gap-3 small mb-2">
+    <span><span class="legenda legenda-prost"></span> Prosto</span>
+    <span><span class="legenda legenda-zaseden"></span> Zasedeno</span>
+    <span><span class="legenda legenda-pretekel"></span> Preteklo</span>
+</div>
+
+@if (Model.Ure.Count == 0)
+{
+    <div class="alert alert-warning">Prostor nima nastavljenega delovnega časa, zato ni prostih terminov.</div>
+}
+else
+{
+    <div class="table-responsive card border-0 shadow-sm">
+        <table class="table table-sm table-bordered text-center align-middle mb-0 koledar">
+            <thead class="table-light">
+                <tr>
+                    <th scope="col" class="ura">Ura</th>
+                    @foreach (var dan in Model.Dnevi)
+                    {
+                        <th scope="col">
+                            <div class="fw-semibold">@ImeDneva(dan.Datum)</div>
+                            <div class="small text-muted">@dan.Datum.ToString("d. M.", CultureInfo.InvariantCulture)</div>
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Ure.Count; i++)
+                {
+                    <tr>
+                        <th scope="row" class="ura small">@Model.Ure[i].ToString("HH:mm", CultureInfo.InvariantCulture)</th>
+                        @foreach (var dan in Model.Dnevi)
+                        {
+                            var termin = dan.Termini[i];
+                            switch (termin.Stanje)
+                            {
+                                case StanjeTermina.Prost:
+                                    <td class="termin-prost">
+                                        @if (jePrijavljen)
+                                        {
+                                            <form asp-action="Rezerviraj" method="post" class="m-0">
+                                                <input type="hidden" name="prostorId" value="@Model.Prostor.Id" />
+                                                <input type="hidden" name="zacetek" value="@termin.Zacetek.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)" />
+                                                <input type="hidden" name="od" value="@odIso" />
+                                                <button type="submit" class="btn btn-sm btn-success w-100"
+                                                        title="Rezerviraj @ImeDneva(dan.Datum) @termin.Zacetek.ToString("d. M. HH:mm", CultureInfo.InvariantCulture)">
+                                                    Prosto
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-success small">Prosto</span>
+                                        }
+                                    </td>
+                                    break;
+                                case StanjeTermina.Zaseden:
+                                    <td class="termin-zaseden small">Zasedeno</td>
+                                    break;
+                                default:
+                                    <td class="termin-pretekel small">–</td>
+                                    break;
+                            }
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

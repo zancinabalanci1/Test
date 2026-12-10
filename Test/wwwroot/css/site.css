@@ -45,3 +45,40 @@ body {
 .navbar .btn-link.nav-link {
     border: 0;
 }
+
+/* ---------- Koledar razpoložljivosti (US-11) ---------- */
+.koledar th, .koledar td {
+    min-width: 90px;
+}
+
+.koledar .ura {
+    min-width: 60px;
+    background-color: #f8f9fa;
+}
+
+.termin-prost {
+    background-color: #eaf7ee;
+}
+
+.termin-zaseden {
+    background-color: #f1f1f1;
+    color: #6c757d;
+}
+
+.termin-pretekel {
+    background-color: #fafafa;
+    color: #adb5bd;
+}
+
+.legenda {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    vertical-align: -2px;
+    border: 1px solid #dee2e6;
+}
+
+.legenda-prost { background-color: #eaf7ee; }
+.legenda-zaseden { background-color: #f1f1f1; }
+.legenda-pretekel { background-color: #fafafa; }

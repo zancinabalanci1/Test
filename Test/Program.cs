@@ -28,6 +28,10 @@ builder.Services.AddRazorPages();
 
 // Lastne storitve
 builder.Services.AddScoped<IProstorService, ProstorService>();
+builder.Services.AddScoped<IRezervacijaService, RezervacijaService>();
+
+// Ura po slovenskem času (strežnik teče v UTC, termini so po lokalnem času).
+builder.Services.AddSingleton<TimeProvider>(new SlovenskiCas());
 
 var app = builder.Build();
 

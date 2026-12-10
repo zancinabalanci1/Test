@@ -1,0 +1,53 @@
+@model Rezervacija
+@using System.Globalization
+@{
+    ViewData["Title"] = "Rezervacija oddana";
+    var prostor = Model.SportniProstor!;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <i class="bi bi-check-circle-fill text-success display-5"></i>
+                    <h1 class="h3 mt-2">Rezervacija je oddana</h1>
+                    <p class="text-muted mb-0">
+                        Upravljalec prostora jo mora še potrditi. O potrditvi boste obveščeni.
+                    </p>
+                </div>
+
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Številka rezervacije</dt>
+                    <dd class="col-sm-8">#@Model.Id</dd>
+
+                    <dt class="col-sm-4">Prostor</dt>
+                    <dd class="col-sm-8">@prostor.Naziv</dd>
+
+                    <dt class="col-sm-4">Lokacija</dt>
+                    <dd class="col-sm-8">@prostor.Naslov, @prostor.Mesto</dd>
+
+                    <dt class="col-sm-4">Termin</dt>
+                    <dd class="col-sm-8">
+                        @Model.Zacetek.ToString("d. M. yyyy", CultureInfo.InvariantCulture),
+                        @Model.Zacetek.ToString("HH:mm", CultureInfo.InvariantCulture) – @Model.Konec.ToString("HH:mm", CultureInfo.InvariantCulture)
+                    </dd>
+
+                    <dt class="col-sm-4">Cena</dt>
+                    <dd class="col-sm-8">@prostor.CenaNaUro.ToString("0.##") €</dd>
+
+                    <dt class="col-sm-4">Status</dt>
+                    <dd class="col-sm-8"><span class="badge text-bg-warning">Čaka na potrditev</span></dd>
+                </dl>
+            </div>
+            <div class="card-footer bg-white border-0 d-flex flex-wrap gap-2 justify-content-center pb-4">
+                <a class="btn btn-primary" asp-action="Koledar" asp-route-id="@prostor.Id">
+                    <i class="bi bi-calendar-week"></i> Nazaj na koledar
+                </a>
+                <a class="btn btn-outline-secondary" asp-controller="Prostori" asp-action="Index">
+                    Drugi prostori
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

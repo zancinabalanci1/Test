@@ -1,0 +1,37 @@
+using Test.Models;
+using Test.ViewModels;
+
+namespace Test.Services
+{
+    /// <summary>
+    /// Rezultat poskusa rezervacije: uspeh z novo rezervacijo ali napaka z razlogom.
+    /// </summary>
+    public record RezultatRezervacije(bool Uspeh, string? Napaka, Rezervacija? Rezervacija)
+    {
+        public static RezultatRezervacije Uspesno(Rezervacija rezervacija) => new(true, null, rezervacija);
+
+        public static RezultatRezervacije Neuspesno(string napaka) => new(false, napaka, null);
+    }
+
+    /// <summary>
+    /// Poslovna logika terminov in rezervacij.
+    /// </summary>
+    public interface IRezervacijaService
+    {
+        /// <summary>
+        /// Vrne koledar prostih, zasedenih in preteklih terminov za več dni (US-11)
+        /// ali null, če prostor ne obstaja.
+        /// </summary>
+        Task<KoledarViewModel?> PridobiKoledarAsync(int prostorId, DateOnly zacetniDan, int steviloDni = 7);
+
+        /// <summary>
+        /// Ustvari enkratno rezervacijo enega termina (US-12).
+        /// </summary>
+        Task<RezultatRezervacije> UstvariAsync(int prostorId, DateTime zacetek, string uporabnikId);
+
+        /// <summary>
+        /// Vrne rezervacijo skupaj s prostorom ali null.
+        /// </summary>
+        Task<Rezervacija?> PridobiAsync(int id);
+    }
+}
