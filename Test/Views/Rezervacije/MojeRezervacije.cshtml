@@ -1,0 +1,126 @@
+@model MojeRezervacijeViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Moje rezervacije";
+    var napaka = TempData[Test.Controllers.RezervacijeController.KljucNapake] as string;
+    var sporocilo = TempData[Test.Controllers.RezervacijeController.KljucSporocila] as string;
+}
+
+@functions {
+    private static string Termin(Rezervacija r) =>
+        r.Zacetek.ToString("d. M. yyyy", CultureInfo.InvariantCulture) + ", " +
+        r.Zacetek.ToString("HH:mm", CultureInfo.InvariantCulture) + " – " +
+        r.Konec.ToString("HH:mm", CultureInfo.InvariantCulture);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">Moje rezervacije</h1>
+        <p class="text-muted mb-0">Pregled vaših prihajajočih in preteklih rezervacij.</p>
+    </div>
+    <a class="btn btn-primary" asp-controller="Prostori" asp-action="Index">
+        <i class="bi bi-plus-lg"></i> Nova rezervacija
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+@if (!string.IsNullOrEmpty(napaka))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+
+@if (Model.NimaRezervacij)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-calendar-x display-6 text-muted"></i>
+            <p class="mt-3 mb-3">Nimate še nobene rezervacije.</p>
+            <a class="btn btn-outline-primary" asp-controller="Prostori" asp-action="Index">Poiščite športni prostor</a>
+        </div>
+    </div>
+}
+else
+{
+    @* ---------- Prihajajoče (aktivne) rezervacije ---------- *@
+    <h2 class="h5 mt-2">Prihajajoče <span class="badge text-bg-light">@Model.Prihajajoce.Count</span></h2>
+    @if (Model.Prihajajoce.Count == 0)
+    {
+        <p class="text-muted">Nimate prihajajočih rezervacij.</p>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Prostor</th>
+                            <th>Termin</th>
+                            <th>Cena</th>
+                            <th>Status</th>
+                            <th class="text-end">Dejanja</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Prihajajoce)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Prostori" asp-action="Podrobnosti" asp-route-id="@r.SportniProstorId">@r.SportniProstor?.Naziv</a>
+                                    <div class="small text-muted">@r.SportniProstor?.Mesto</div>
+                                </td>
+                                <td>@Termin(r)</td>
+                                <td>@(r.SportniProstor?.CenaNaUro.ToString("0.##")) €</td>
+                                <td><span class="badge @r.Status.BarvaZnacke()">@r.Status.Opis()</span></td>
+                                <td class="text-end">
+                                    <form asp-action="Preklici" asp-route-id="@r.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Ali res želite preklicati rezervacijo #@r.Id (@Termin(r))?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-x-circle"></i> Prekliči
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    @* ---------- Zgodovina (zaključene) rezervacije ---------- *@
+    <h2 class="h5">Zgodovina <span class="badge text-bg-light">@Model.Zakljucene.Count</span></h2>
+    @if (Model.Zakljucene.Count == 0)
+    {
+        <p class="text-muted">Zgodovina je prazna.</p>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 text-muted">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Prostor</th>
+                            <th>Termin</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Zakljucene)
+                        {
+                            <tr>
+                                <td>@r.SportniProstor?.Naziv</td>
+                                <td>@Termin(r)</td>
+                                <td><span class="badge @r.Status.BarvaZnacke()">@r.Status.Opis()</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}

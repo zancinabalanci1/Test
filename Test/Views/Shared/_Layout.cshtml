@@ -27,6 +27,12 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Prostori" asp-action="Index">Športni prostori</a>
                         </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Rezervacije" asp-action="MojeRezervacije">Moje rezervacije</a>
+                            </li>
+                        }
                     </ul>
                     <partial name="_LoginPartial" />
                 </div>

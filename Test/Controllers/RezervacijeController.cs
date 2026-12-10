@@ -8,11 +8,13 @@ namespace Test.Controllers
 {
     /// <summary>
     /// Termini in rezervacije športnih prostorov.
-    /// US-11 Koledar razpoložljivosti, US-12 Enkratna rezervacija.
+    /// US-11 Koledar razpoložljivosti, US-12 Enkratna rezervacija,
+    /// US-14 Preklic rezervacije, US-15 Pregled in zgodovina rezervacij.
     /// </summary>
     public class RezervacijeController : Controller
     {
         public const string KljucNapake = "Napaka";
+        public const string KljucSporocila = "Sporocilo";
 
         private readonly IRezervacijaService _rezervacije;
         private readonly TimeProvider _cas;
@@ -65,6 +67,47 @@ namespace Test.Controllers
             }
 
             return RedirectToAction(nameof(Potrditev), new { id = rezultat.Rezervacija!.Id });
+        }
+
+        // GET: /Rezervacije/MojeRezervacije
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> MojeRezervacije()
+        {
+            var uporabnikId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(uporabnikId))
+            {
+                return Challenge();
+            }
+
+            return View(await _rezervacije.PridobiMojeRezervacijeAsync(uporabnikId));
+        }
+
+        // POST: /Rezervacije/Preklici/12
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Preklici(int id)
+        {
+            var uporabnikId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(uporabnikId))
+            {
+                return Challenge();
+            }
+
+            var rezultat = await _rezervacije.PrekliciAsync(id, uporabnikId);
+            if (rezultat.Uspeh)
+            {
+                var r = rezultat.Rezervacija!;
+                TempData[KljucSporocila] =
+                    $"Rezervacija #{r.Id} ({r.SportniProstor!.Naziv}, {r.Zacetek.ToString("d. M. yyyy HH:mm", CultureInfo.InvariantCulture)}) je preklicana. Termin je spet prost.";
+            }
+            else
+            {
+                TempData[KljucNapake] = rezultat.Napaka;
+            }
+
+            return RedirectToAction(nameof(MojeRezervacije));
         }
 
         // GET: /Rezervacije/Potrditev/12

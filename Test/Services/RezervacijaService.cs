@@ -117,6 +117,62 @@ namespace Test.Services
                 .FirstOrDefaultAsync(r => r.Id == id);
         }
 
+        public async Task<MojeRezervacijeViewModel> PridobiMojeRezervacijeAsync(string uporabnikId)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(uporabnikId);
+
+            var rezervacije = await _db.Rezervacije
+                .AsNoTracking()
+                .Include(r => r.SportniProstor)
+                .Where(r => r.UporabnikId == uporabnikId)
+                .ToListAsync();
+
+            var zdaj = Zdaj;
+            var prihajajoce = rezervacije.Where(r => JePrihajajoca(r, zdaj)).ToList();
+
+            return new MojeRezervacijeViewModel
+            {
+                Prihajajoce = prihajajoce.OrderBy(r => r.Zacetek).ToList(),
+                Zakljucene = rezervacije.Except(prihajajoce).OrderByDescending(r => r.Zacetek).ToList()
+            };
+        }
+
+        public async Task<RezultatRezervacije> PrekliciAsync(int id, string uporabnikId)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(uporabnikId);
+
+            var rezervacija = await _db.Rezervacije
+                .Include(r => r.SportniProstor)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            // Tuje rezervacije obravnavamo enako kot neobstoječe – uporabnik ne izve, da obstajajo.
+            if (rezervacija is null || rezervacija.UporabnikId != uporabnikId)
+            {
+                return RezultatRezervacije.Neuspesno("Rezervacija ne obstaja.");
+            }
+
+            if (!AktivniStatusi.Contains(rezervacija.Status))
+            {
+                return RezultatRezervacije.Neuspesno("Ta rezervacija je že preklicana ali zavrnjena.");
+            }
+
+            if (rezervacija.Zacetek <= Zdaj)
+            {
+                return RezultatRezervacije.Neuspesno("Rezervacije, ki se je že začela, ni mogoče preklicati.");
+            }
+
+            rezervacija.Status = StatusRezervacije.Preklicana;
+            await _db.SaveChangesAsync();
+
+            return RezultatRezervacije.Uspesno(rezervacija);
+        }
+
+        /// <summary>
+        /// Prihajajoča je aktivna rezervacija, ki se še ni začela.
+        /// </summary>
+        private static bool JePrihajajoca(Rezervacija rezervacija, DateTime zdaj) =>
+            AktivniStatusi.Contains(rezervacija.Status) && rezervacija.Zacetek > zdaj;
+
         /// <summary>
         /// Rezervacije prostora, ki zasedajo vsaj del intervala [od, do).
         /// </summary>

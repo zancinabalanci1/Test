@@ -33,5 +33,15 @@ namespace Test.Services
         /// Vrne rezervacijo skupaj s prostorom ali null.
         /// </summary>
         Task<Rezervacija?> PridobiAsync(int id);
+
+        /// <summary>
+        /// Vrne rezervacije uporabnika, ločene na prihajajoče in zaključene (US-15).
+        /// </summary>
+        Task<MojeRezervacijeViewModel> PridobiMojeRezervacijeAsync(string uporabnikId);
+
+        /// <summary>
+        /// Prekliče prihajajočo rezervacijo uporabnika in s tem sprosti termin (US-14).
+        /// </summary>
+        Task<RezultatRezervacije> PrekliciAsync(int id, string uporabnikId);
     }
 }

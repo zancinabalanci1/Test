@@ -296,6 +296,178 @@ namespace Test.UnitTests
             Assert.IsNull(await UstvariStoritev(baza).PridobiAsync(42));
         }
 
+        // ---------- PridobiMojeRezervacijeAsync (US-15) ----------
+
+        private static Rezervacija DodajRezervacijoUporabnika(TestnaBaza baza, int prostorId, string uporabnikId,
+            DateTime zacetek, StatusRezervacije status = StatusRezervacije.NeObdelana)
+        {
+            var rezervacija = new Rezervacija
+            {
+                SportniProstorId = prostorId,
+                UporabnikId = uporabnikId,
+                Zacetek = zacetek,
+                Konec = zacetek.AddHours(1),
+                Status = status
+            };
+            baza.Kontekst.Rezervacije.Add(rezervacija);
+            baza.Kontekst.SaveChanges();
+            return rezervacija;
+        }
+
+        [TestMethod]
+        public async Task Test_PridobiMojeRezervacijeAsync_LociPrihajajoceInZakljucene()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+            var jutri18 = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", Jutri.ToDateTime(new TimeOnly(18, 0)));
+            var cezTeden = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", Jutri.AddDays(7).ToDateTime(new TimeOnly(9, 0)), StatusRezervacije.Potrjena);
+            var jutri10 = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", Jutri.ToDateTime(new TimeOnly(10, 0)));
+            var vceraj = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", Danes.AddDays(-1).ToDateTime(new TimeOnly(18, 0)), StatusRezervacije.Potrjena);
+            var preklicana = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", Jutri.ToDateTime(new TimeOnly(12, 0)), StatusRezervacije.Preklicana);
+            var zavrnjena = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", Jutri.ToDateTime(new TimeOnly(13, 0)), StatusRezervacije.Zavrnjena);
+            var danesZjutraj = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", Danes.ToDateTime(new TimeOnly(9, 0)));
+            DodajRezervacijoUporabnika(baza, prostor.Id, "drug-uporabnik", Jutri.ToDateTime(new TimeOnly(15, 0)));
+
+            var moje = await UstvariStoritev(baza).PridobiMojeRezervacijeAsync("u1");
+
+            CollectionAssert.AreEqual(
+                new[] { jutri10.Id, jutri18.Id, cezTeden.Id },
+                moje.Prihajajoce.Select(r => r.Id).ToArray());
+            CollectionAssert.AreEqual(
+                new[] { zavrnjena.Id, preklicana.Id, danesZjutraj.Id, vceraj.Id },
+                moje.Zakljucene.Select(r => r.Id).ToArray());
+            Assert.AreEqual("Dvorana", moje.Prihajajoce[0].SportniProstor?.Naziv);
+            Assert.IsFalse(moje.NimaRezervacij);
+        }
+
+        [TestMethod]
+        public async Task Test_PridobiMojeRezervacijeAsync_BrezRezervacij_VrnePrazno()
+        {
+            using var baza = new TestnaBaza();
+
+            var moje = await UstvariStoritev(baza).PridobiMojeRezervacijeAsync("u1");
+
+            Assert.AreEqual(0, moje.Prihajajoce.Count);
+            Assert.AreEqual(0, moje.Zakljucene.Count);
+            Assert.IsTrue(moje.NimaRezervacij);
+        }
+
+        [TestMethod]
+        public async Task Test_PridobiMojeRezervacijeAsync_BrezUporabnika_VrzeIzjemo()
+        {
+            using var baza = new TestnaBaza();
+
+            await Assert.ThrowsExactlyAsync<ArgumentException>(() => UstvariStoritev(baza).PridobiMojeRezervacijeAsync(" "));
+        }
+
+        // ---------- PrekliciAsync (US-14) ----------
+
+        [TestMethod]
+        public async Task Test_PrekliciAsync_PrihajajocaRezervacija_SprostiTermin()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+            var zacetek = Jutri.ToDateTime(new TimeOnly(18, 0));
+            var rezervacija = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", zacetek, StatusRezervacije.Potrjena);
+            var service = UstvariStoritev(baza);
+
+            var rezultat = await service.PrekliciAsync(rezervacija.Id, "u1");
+
+            Assert.IsTrue(rezultat.Uspeh);
+            Assert.AreEqual("Dvorana", rezultat.Rezervacija?.SportniProstor?.Naziv);
+            Assert.AreEqual(StatusRezervacije.Preklicana, baza.Kontekst.Rezervacije.Single().Status);
+
+            // Termin je v koledarju spet prost.
+            var koledar = await service.PridobiKoledarAsync(prostor.Id, Jutri, 1);
+            Assert.AreEqual(StanjeTermina.Prost, NajdiTermin(koledar!, Jutri, 18).Stanje);
+        }
+
+        [TestMethod]
+        public async Task Test_PrekliciAsync_NeobstojecaRezervacija_VrneNapako()
+        {
+            using var baza = new TestnaBaza();
+
+            var rezultat = await UstvariStoritev(baza).PrekliciAsync(999, "u1");
+
+            Assert.IsFalse(rezultat.Uspeh);
+            Assert.AreEqual("Rezervacija ne obstaja.", rezultat.Napaka);
+        }
+
+        [TestMethod]
+        public async Task Test_PrekliciAsync_TujaRezervacija_VrneNapakoInJeNeSpremeni()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+            var rezervacija = DodajRezervacijoUporabnika(baza, prostor.Id, "nekdo-drug", Jutri.ToDateTime(new TimeOnly(18, 0)));
+
+            var rezultat = await UstvariStoritev(baza).PrekliciAsync(rezervacija.Id, "u1");
+
+            Assert.IsFalse(rezultat.Uspeh);
+            Assert.AreEqual("Rezervacija ne obstaja.", rezultat.Napaka);
+            Assert.AreEqual(StatusRezervacije.NeObdelana, baza.Kontekst.Rezervacije.Single().Status);
+        }
+
+        [TestMethod]
+        [DataRow(StatusRezervacije.Preklicana)]
+        [DataRow(StatusRezervacije.Zavrnjena)]
+        public async Task Test_PrekliciAsync_ZePreklicanaAliZavrnjena_VrneNapako(StatusRezervacije status)
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+            var rezervacija = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", Jutri.ToDateTime(new TimeOnly(18, 0)), status);
+
+            var rezultat = await UstvariStoritev(baza).PrekliciAsync(rezervacija.Id, "u1");
+
+            Assert.IsFalse(rezultat.Uspeh);
+            Assert.AreEqual("Ta rezervacija je že preklicana ali zavrnjena.", rezultat.Napaka);
+        }
+
+        [TestMethod]
+        public async Task Test_PrekliciAsync_ZeZacetaRezervacija_VrneNapako()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+            var rezervacija = DodajRezervacijoUporabnika(baza, prostor.Id, "u1", Danes.ToDateTime(new TimeOnly(10, 0)));
+
+            var rezultat = await UstvariStoritev(baza).PrekliciAsync(rezervacija.Id, "u1");
+
+            Assert.IsFalse(rezultat.Uspeh);
+            Assert.AreEqual("Rezervacije, ki se je že začela, ni mogoče preklicati.", rezultat.Napaka);
+            Assert.AreEqual(StatusRezervacije.NeObdelana, baza.Kontekst.Rezervacije.Single().Status);
+        }
+
+        [TestMethod]
+        public async Task Test_PrekliciAsync_BrezUporabnika_VrzeIzjemo()
+        {
+            using var baza = new TestnaBaza();
+
+            await Assert.ThrowsExactlyAsync<ArgumentException>(() => UstvariStoritev(baza).PrekliciAsync(1, ""));
+        }
+
+        // ---------- MojeRezervacijeViewModel ----------
+
+        [TestMethod]
+        public void Test_NimaRezervacij_SamoZgodovina_VrneFalse()
+        {
+            var model = new Test.ViewModels.MojeRezervacijeViewModel { Zakljucene = [new Rezervacija()] };
+
+            Assert.IsFalse(model.NimaRezervacij);
+        }
+
+        // ---------- StatusRezervacijeExtensions ----------
+
+        [TestMethod]
+        [DataRow(StatusRezervacije.NeObdelana, "Čaka na potrditev", "text-bg-warning")]
+        [DataRow(StatusRezervacije.Potrjena, "Potrjena", "text-bg-success")]
+        [DataRow(StatusRezervacije.Zavrnjena, "Zavrnjena", "text-bg-danger")]
+        [DataRow(StatusRezervacije.Preklicana, "Preklicana", "text-bg-secondary")]
+        [DataRow((StatusRezervacije)99, "99", "text-bg-secondary")]
+        public void Test_Opis_BarvaZnacke_VrneBesediloInBarvo(StatusRezervacije status, string opis, string barva)
+        {
+            Assert.AreEqual(opis, status.Opis());
+            Assert.AreEqual(barva, status.BarvaZnacke());
+        }
+
         // ---------- SlovenskiCas ----------
 
         [TestMethod]

@@ -43,6 +43,22 @@ namespace Test.UnitTests
                 Task.FromResult(Rezultat);
 
             public Task<Rezervacija?> PridobiAsync(int id) => Task.FromResult(ObstojecaRezervacija);
+
+            public MojeRezervacijeViewModel MojeRezervacije { get; } = new();
+            public string? ZahtevaniUporabnik { get; private set; }
+            public RezultatRezervacije RezultatPreklica { get; set; } = RezultatRezervacije.Neuspesno("Rezervacija ne obstaja.");
+
+            public Task<MojeRezervacijeViewModel> PridobiMojeRezervacijeAsync(string uporabnikId)
+            {
+                ZahtevaniUporabnik = uporabnikId;
+                return Task.FromResult(MojeRezervacije);
+            }
+
+            public Task<RezultatRezervacije> PrekliciAsync(int id, string uporabnikId)
+            {
+                ZahtevaniUporabnik = uporabnikId;
+                return Task.FromResult(RezultatPreklica);
+            }
         }
 
         private sealed class LazniTempDataProvider : ITempDataProvider
@@ -167,6 +183,77 @@ namespace Test.UnitTests
         {
             var rezultat = await UstvariKontroler(new LaznaRezervacijaService(), uporabnikId: null)
                 .Rezerviraj(3, Zdaj.AddDays(1), null);
+
+            Assert.IsInstanceOfType(rezultat, typeof(ChallengeResult));
+        }
+
+        // ---------- MojeRezervacije (US-15) ----------
+
+        [TestMethod]
+        public async Task Test_MojeRezervacije_PrijavljenUporabnik_VrnePogledZNjegovimiRezervacijami()
+        {
+            var service = new LaznaRezervacijaService();
+
+            var rezultat = await UstvariKontroler(service, "u1").MojeRezervacije();
+
+            var pogled = rezultat as ViewResult;
+            Assert.IsNotNull(pogled);
+            Assert.AreSame(service.MojeRezervacije, pogled.Model);
+            Assert.AreEqual("u1", service.ZahtevaniUporabnik);
+        }
+
+        [TestMethod]
+        public async Task Test_MojeRezervacije_NeprijavljenUporabnik_ZahtevaPrijavo()
+        {
+            var rezultat = await UstvariKontroler(new LaznaRezervacijaService(), uporabnikId: null).MojeRezervacije();
+
+            Assert.IsInstanceOfType(rezultat, typeof(ChallengeResult));
+        }
+
+        // ---------- Preklici (US-14) ----------
+
+        [TestMethod]
+        public async Task Test_Preklici_Uspesno_SporociloInPreusmeritev()
+        {
+            var service = new LaznaRezervacijaService
+            {
+                RezultatPreklica = RezultatRezervacije.Uspesno(new Rezervacija
+                {
+                    Id = 8,
+                    Zacetek = new DateTime(2026, 12, 18, 19, 0, 0),
+                    SportniProstor = new SportniProstor { Naziv = "Dvorana" }
+                })
+            };
+            var controller = UstvariKontroler(service, "u1");
+
+            var rezultat = await controller.Preklici(8);
+
+            var preusmeritev = rezultat as RedirectToActionResult;
+            Assert.IsNotNull(preusmeritev);
+            Assert.AreEqual(nameof(RezervacijeController.MojeRezervacije), preusmeritev.ActionName);
+            Assert.AreEqual("u1", service.ZahtevaniUporabnik);
+            Assert.AreEqual(
+                "Rezervacija #8 (Dvorana, 18. 12. 2026 19:00) je preklicana. Termin je spet prost.",
+                controller.TempData[RezervacijeController.KljucSporocila]);
+            Assert.IsNull(controller.TempData[RezervacijeController.KljucNapake]);
+        }
+
+        [TestMethod]
+        public async Task Test_Preklici_Neuspesno_PrikazeNapako()
+        {
+            var controller = UstvariKontroler(new LaznaRezervacijaService(), "u1");
+
+            var rezultat = await controller.Preklici(8);
+
+            Assert.IsInstanceOfType(rezultat, typeof(RedirectToActionResult));
+            Assert.AreEqual("Rezervacija ne obstaja.", controller.TempData[RezervacijeController.KljucNapake]);
+            Assert.IsNull(controller.TempData[RezervacijeController.KljucSporocila]);
+        }
+
+        [TestMethod]
+        public async Task Test_Preklici_NeprijavljenUporabnik_ZahtevaPrijavo()
+        {
+            var rezultat = await UstvariKontroler(new LaznaRezervacijaService(), uporabnikId: null).Preklici(8);
 
             Assert.IsInstanceOfType(rezultat, typeof(ChallengeResult));
         }

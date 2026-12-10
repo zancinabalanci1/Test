@@ -37,15 +37,15 @@
                     <dd class="col-sm-8">@prostor.CenaNaUro.ToString("0.##") €</dd>
 
                     <dt class="col-sm-4">Status</dt>
-                    <dd class="col-sm-8"><span class="badge text-bg-warning">Čaka na potrditev</span></dd>
+                    <dd class="col-sm-8"><span class="badge @Model.Status.BarvaZnacke()">@Model.Status.Opis()</span></dd>
                 </dl>
             </div>
             <div class="card-footer bg-white border-0 d-flex flex-wrap gap-2 justify-content-center pb-4">
                 <a class="btn btn-primary" asp-action="Koledar" asp-route-id="@prostor.Id">
                     <i class="bi bi-calendar-week"></i> Nazaj na koledar
                 </a>
-                <a class="btn btn-outline-secondary" asp-controller="Prostori" asp-action="Index">
-                    Drugi prostori
+                <a class="btn btn-outline-secondary" asp-action="MojeRezervacije">
+                    <i class="bi bi-list-check"></i> Moje rezervacije
                 </a>
             </div>
         </div>
