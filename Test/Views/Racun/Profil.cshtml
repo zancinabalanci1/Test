@@ -1,0 +1,80 @@
+@model ProfilViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Moj profil";
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-3">Moj profil</h1>
+
+        @if (!string.IsNullOrEmpty(sporocilo))
+        {
+            <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+        }
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body text-center">
+                        <div class="avatar mx-auto mb-3">@(Model.Ime.Length > 0 ? Model.Ime[..1] : "")@(Model.Priimek.Length > 0 ? Model.Priimek[..1] : "")</div>
+                        <div class="fw-semibold">@Model.Ime @Model.Priimek</div>
+                        <div class="text-muted small">@Model.Email</div>
+                        <div class="mt-2">
+                            @foreach (var vloga in Model.VlogeUporabnika)
+                            {
+                                <span class="badge text-bg-primary">@vloga</span>
+                            }
+                        </div>
+                        <div class="text-muted small mt-2">Član od @Model.Ustvarjen.ToString("d. M. yyyy", CultureInfo.InvariantCulture)</div>
+                    </div>
+                    <div class="card-footer bg-white border-0 d-grid pb-3">
+                        <a class="btn btn-outline-primary btn-sm" asp-controller="Rezervacije" asp-action="MojeRezervacije">
+                            <i class="bi bi-list-check"></i> Moje rezervacije
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <form asp-action="Profil" method="post" class="card border-0 shadow-sm" novalidate>
+                    <div class="card-body">
+                        <h2 class="h5">Osebni podatki</h2>
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" readonly disabled />
+                            <div class="form-text">E-poštnega naslova ni mogoče spremeniti.</div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label asp-for="Ime" class="form-label"></label>
+                                <input asp-for="Ime" class="form-control" />
+                                <span asp-validation-for="Ime" class="text-danger small"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="Priimek" class="form-label"></label>
+                                <input asp-for="Priimek" class="form-control" />
+                                <span asp-validation-for="Priimek" class="text-danger small"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="Telefon" class="form-label"></label>
+                                <input asp-for="Telefon" class="form-control" placeholder="npr. 041 123 456" />
+                                <span asp-validation-for="Telefon" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white border-0 text-end pb-3">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Shrani</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

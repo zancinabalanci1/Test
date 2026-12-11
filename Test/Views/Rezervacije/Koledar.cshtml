@@ -72,8 +72,8 @@
     <div class="alert alert-info">
         <i class="bi bi-info-circle"></i>
         Za rezervacijo termina se
-        <a asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="@povratniUrl">prijavite</a>
-        ali <a asp-area="Identity" asp-page="/Account/Register" asp-route-returnUrl="@povratniUrl">registrirajte</a>.
+        <a asp-controller="Racun" asp-action="Prijava" asp-route-returnUrl="@povratniUrl">prijavite</a>
+        ali <a asp-controller="Racun" asp-action="Registracija" asp-route-returnUrl="@povratniUrl">registrirajte</a>.
     </div>
 }
 

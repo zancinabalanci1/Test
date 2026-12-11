@@ -1,5 +1,11 @@
 @{
     ViewData["Title"] = "Domov";
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+}
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
 }
 
 <section class="hero rounded-4 p-4 p-md-5 mb-4 text-white">

@@ -1,0 +1,65 @@
+@model RegistracijaViewModel
+@{
+    ViewData["Title"] = "Registracija";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1">Registracija</h1>
+                <p class="text-muted">Ustvarite račun in rezervirajte termine v športnih prostorih.</p>
+
+                <form asp-action="Registracija" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label asp-for="Ime" class="form-label"></label>
+                            <input asp-for="Ime" class="form-control" autocomplete="given-name" />
+                            <span asp-validation-for="Ime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Priimek" class="form-label"></label>
+                            <input asp-for="Priimek" class="form-control" autocomplete="family-name" />
+                            <span asp-validation-for="Priimek" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" autocomplete="username" placeholder="ime@primer.si" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="Geslo" class="form-label"></label>
+                            <input asp-for="Geslo" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="Geslo" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="PotrditevGesla" class="form-label"></label>
+                            <input asp-for="PotrditevGesla" class="form-control" autocomplete="new-password" />
+                            <span asp-validation-for="PotrditevGesla" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-text">
+                                Geslo naj ima vsaj @Test.Services.IdentitetaNastavitve.NajkrajseGeslo znakov, vsaj eno malo črko in eno števko.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">Ustvari račun</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer bg-white border-0 text-center pb-4">
+                Že imate račun?
+                <a asp-action="Prijava" asp-route-returnUrl="@Model.ReturnUrl">Prijavite se</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

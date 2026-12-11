@@ -6,9 +6,9 @@ namespace Test.Data
 {
     /// <summary>
     /// Podatkovni kontekst aplikacije. Deduje od IdentityDbContext, zato vsebuje tudi
-    /// tabele za uporabnike in vloge (registracija, prijava).
+    /// tabele za uporabnike (ApplicationUser z imenom in priimkom) in vloge.
     /// </summary>
-    public class ApplicationDbContext : IdentityDbContext
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)

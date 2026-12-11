@@ -368,3 +368,5 @@ FodyWeavers.xsd
 *.db-wal
 # Porocila o pokritosti kode
 CoverageReport/
+# Datoteke za brisanje
+_to_delete/

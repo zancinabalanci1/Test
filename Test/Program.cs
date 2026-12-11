@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Test.Data;
+using Test.Models;
 using Test.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,24 +12,28 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? "Data Source=rezervacije.db";
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connectionString));
 
-// Uporabniki: registracija, prijava in odjava (ASP.NET Core Identity).
+// Uporabniki in vloge (ASP.NET Core Identity) – US-01, US-02, US-03.
 builder.Services
-    .AddDefaultIdentity<IdentityUser>(options =>
-    {
-        // Verifikacija računa po e-pošti pride v US-05, zato je zaenkrat izklopljena.
-        options.SignIn.RequireConfirmedAccount = false;
-        options.Password.RequiredLength = 6;
-        options.Password.RequireNonAlphanumeric = false;
-        options.Password.RequireUppercase = false;
-    })
-    .AddEntityFrameworkStores<ApplicationDbContext>();
+    .AddIdentity<ApplicationUser, IdentityRole>(IdentitetaNastavitve.Nastavi)
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders()
+    .AddErrorDescriber<SlovenskeNapakeIdentity>();
+
+// Lastne strani za prijavo in registracijo (namesto angleških strani paketa Identity.UI).
+builder.Services.ConfigureApplicationCookie(moznosti =>
+{
+    moznosti.LoginPath = "/Racun/Prijava";
+    moznosti.LogoutPath = "/Racun/Odjava";
+    moznosti.AccessDeniedPath = "/Racun/DostopZavrnjen";
+});
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddRazorPages();
 
 // Lastne storitve
 builder.Services.AddScoped<IProstorService, ProstorService>();
 builder.Services.AddScoped<IRezervacijaService, RezervacijaService>();
+builder.Services.AddScoped<IUporabnikiService, UporabnikiService>();
+builder.Services.AddScoped<IPrijavaService, PrijavaService>();
 
 // Ura po slovenskem času (strežnik teče v UTC, termini so po lokalnem času).
 builder.Services.AddSingleton<TimeProvider>(new SlovenskiCas());
@@ -41,6 +46,13 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     db.Database.EnsureCreated();
     ZacetniPodatki.Napolni(db);
+
+    // Vloge in demo računi z rezervacijami (na Azure se baza ob vsakem deployu ustvari na novo).
+    await DemoPodatki.NapolniAsync(
+        db,
+        scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
+        scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>(),
+        scope.ServiceProvider.GetRequiredService<TimeProvider>());
 }
 
 if (!app.Environment.IsDevelopment())
@@ -62,9 +74,6 @@ app.MapGet("/health", () => Results.Ok("Healthy"));
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
-
-// Strani za registracijo in prijavo (/Identity/Account/Register, /Identity/Account/Login)
-app.MapRazorPages();
 
 app.Run();
 
