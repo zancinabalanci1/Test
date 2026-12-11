@@ -27,6 +27,10 @@ builder.Services.ConfigureApplicationCookie(moznosti =>
     moznosti.AccessDeniedPath = "/Racun/DostopZavrnjen";
 });
 
+// Varnostni žig preverimo ob vsaki zahtevi: deaktiviran uporabnik je takoj odjavljen,
+// sprememba vloge pa velja takoj (US-03, US-42).
+builder.Services.Configure<SecurityStampValidatorOptions>(moznosti => moznosti.ValidationInterval = TimeSpan.Zero);
+
 builder.Services.AddControllersWithViews();
 
 // Lastne storitve
@@ -34,6 +38,7 @@ builder.Services.AddScoped<IProstorService, ProstorService>();
 builder.Services.AddScoped<IRezervacijaService, RezervacijaService>();
 builder.Services.AddScoped<IUporabnikiService, UporabnikiService>();
 builder.Services.AddScoped<IPrijavaService, PrijavaService>();
+builder.Services.AddScoped<IUpravljanjeUporabnikovService, UpravljanjeUporabnikovService>();
 
 // Ura po slovenskem času (strežnik teče v UTC, termini so po lokalnem času).
 builder.Services.AddSingleton<TimeProvider>(new SlovenskiCas());

@@ -80,6 +80,16 @@ namespace Test.UnitTests
                 Assert.IsTrue(await uporabniki.IsInRoleAsync(uporabnik, vloga));
             }
 
+            foreach (var (email, _, _, aktiven) in DemoPodatki.DodatniUporabniki)
+            {
+                var uporabnik = await uporabniki.FindByEmailAsync(email);
+                Assert.IsNotNull(uporabnik, email);
+                Assert.AreEqual(aktiven, uporabnik.Aktiven);
+                Assert.IsTrue(await uporabniki.IsInRoleAsync(uporabnik, Vloge.Uporabnik));
+            }
+
+            Assert.IsTrue(DemoPodatki.DodatniUporabniki.Any(u => !u.Aktiven));
+
             var ana = await uporabniki.FindByEmailAsync("uporabnik@demo.si");
             var rezervacije = baza.Kontekst.Rezervacije.ToList();
             Assert.AreEqual(4, rezervacije.Count);
@@ -100,7 +110,7 @@ namespace Test.UnitTests
             await DemoPodatki.NapolniAsync(baza.Kontekst, uporabniki, vloge, cas);
             await DemoPodatki.NapolniAsync(baza.Kontekst, uporabniki, vloge, cas);
 
-            Assert.AreEqual(3, uporabniki.Users.Count());
+            Assert.AreEqual(DemoPodatki.Racuni.Length + DemoPodatki.DodatniUporabniki.Length, uporabniki.Users.Count());
             Assert.AreEqual(3, vloge.Roles.Count());
             Assert.AreEqual(4, baza.Kontekst.Rezervacije.Count());
         }

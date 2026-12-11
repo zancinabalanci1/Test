@@ -1,0 +1,149 @@
+@model UporabnikPodrobnostiViewModel
+@using System.Globalization
+@using Test.Models
+@{
+    ViewData["Title"] = Model.PolnoIme;
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+    var napaka = TempData[Test.Controllers.UporabnikiController.KljucNapake] as string;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-action="Index">Upravljanje uporabnikov</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.PolnoIme</li>
+    </ol>
+</nav>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+@if (!string.IsNullOrEmpty(napaka))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body text-center">
+                <div class="avatar mx-auto mb-3 @(Model.Aktiven ? "" : "neaktiven")">@Model.Zacetnice</div>
+                <div class="fw-semibold">@Model.PolnoIme</div>
+                <div class="text-muted small">@Model.Email</div>
+                <div class="mt-2">
+                    <span class="badge @Vloge.BarvaZnacke(Model.Vloga)">@Model.Vloga</span>
+                    @if (Model.Aktiven)
+                    {
+                        <span class="badge text-bg-success">Aktiven</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-secondary">Deaktiviran</span>
+                    }
+                </div>
+            </div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Telefon</span>
+                    <span>@(string.IsNullOrEmpty(Model.Telefon) ? "–" : Model.Telefon)</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Član od</span>
+                    <span>@Model.Ustvarjen.ToString("d. M. yyyy", CultureInfo.InvariantCulture)</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Vse rezervacije</span>
+                    <span>@Model.SteviloRezervacij</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted">Prihajajoče rezervacije</span>
+                    <span>@Model.PrihajajoceRezervacije</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        @if (Model.JeTrenutniUporabnik)
+        {
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> To je vaš račun. Svoje vloge in stanja računa ne morete spreminjati.
+            </div>
+        }
+
+        <form asp-action="SpremeniVlogo" asp-route-id="@Model.Id" method="post" class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h5">Vloga</h2>
+                <p class="text-muted small">
+                    Vloga določa, do katerih funkcionalnosti ima uporabnik dostop:
+                    <strong>uporabnik</strong> rezervira prostore, <strong>upravljalec</strong> skrbi za prostore in potrjuje rezervacije,
+                    <strong>administrator</strong> upravlja uporabnike.
+                </p>
+                <div class="row g-2 align-items-end">
+                    <div class="col-sm-8">
+                        <label for="vloga" class="form-label small mb-1">Izberite vlogo</label>
+                        <select id="vloga" name="vloga" class="form-select" disabled="@Model.JeTrenutniUporabnik">
+                            @foreach (var vloga in Vloge.Vse)
+                            {
+                                <option value="@vloga" selected="@(Model.Vloga == vloga)">@vloga</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-sm-4 d-grid">
+                        <button type="submit" class="btn btn-primary" disabled="@Model.JeTrenutniUporabnik">
+                            <i class="bi bi-save"></i> Shrani vlogo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">Stanje računa</h2>
+                @if (Model.Aktiven)
+                {
+                    <p class="text-muted small">
+                        Račun je aktiven. Če ga deaktivirate, se uporabnik ne bo mogel več prijaviti in bo takoj odjavljen.
+                        Njegovi podatki in rezervacije ostanejo shranjeni, račun lahko kadar koli znova aktivirate.
+                    </p>
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#potrdiDeaktivacijo"
+                            disabled="@Model.JeTrenutniUporabnik">
+                        <i class="bi bi-person-slash"></i> Deaktiviraj račun
+                    </button>
+                }
+                else
+                {
+                    <p class="text-muted small">
+                        Račun je deaktiviran – uporabnik se ne more prijaviti. Podatki in rezervacije so ohranjeni.
+                    </p>
+                    <form asp-action="Aktiviraj" asp-route-id="@Model.Id" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-person-check"></i> Znova aktiviraj račun</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Aktiven && !Model.JeTrenutniUporabnik)
+{
+    <div class="modal fade" id="potrdiDeaktivacijo" tabindex="-1" aria-labelledby="naslovDeaktivacije" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form asp-action="Deaktiviraj" asp-route-id="@Model.Id" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="naslovDeaktivacije">Deaktivacija računa</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zapri"></button>
+                </div>
+                <div class="modal-body">
+                    Ali res želite deaktivirati račun uporabnika <strong>@Model.PolnoIme</strong> (@Model.Email)?
+                    Uporabnik bo takoj odjavljen in se ne bo mogel več prijaviti.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Prekliči</button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-person-slash"></i> Deaktiviraj</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

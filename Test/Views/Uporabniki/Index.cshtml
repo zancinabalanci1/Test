@@ -1,0 +1,105 @@
+@model UporabnikiSeznamViewModel
+@using System.Globalization
+@using Test.Models
+@{
+    ViewData["Title"] = "Upravljanje uporabnikov";
+    var filtrirano = !string.IsNullOrEmpty(Model.Iskanje) || !string.IsNullOrEmpty(Model.Vloga) || Model.Aktiven is not null;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-people"></i> Upravljanje uporabnikov</h1>
+        <p class="text-muted mb-0">Pregled registriranih uporabnikov, njihovih vlog in stanja računov.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <span class="badge text-bg-success fs-6 fw-normal">Aktivni: @Model.SteviloAktivnih</span>
+        <span class="badge text-bg-secondary fs-6 fw-normal">Deaktivirani: @Model.SteviloDeaktiviranih</span>
+    </div>
+</div>
+
+<form asp-action="Index" method="get" class="card border-0 shadow-sm mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="iskanje" class="form-label small mb-1">Ime, priimek ali e-pošta</label>
+            <input id="iskanje" name="iskanje" value="@Model.Iskanje" class="form-control" placeholder="Npr. Novak ali @@demo.si" />
+        </div>
+        <div class="col-md-3">
+            <label for="vloga" class="form-label small mb-1">Vloga</label>
+            <select id="vloga" name="vloga" class="form-select">
+                <option value="">Vse vloge</option>
+                @foreach (var vloga in Vloge.Vse)
+                {
+                    <option value="@vloga" selected="@(Model.Vloga == vloga)">@vloga</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="aktiven" class="form-label small mb-1">Stanje</label>
+            <select id="aktiven" name="aktiven" class="form-select">
+                <option value="">Vsi</option>
+                <option value="true" selected="@(Model.Aktiven == true)">Aktivni</option>
+                <option value="false" selected="@(Model.Aktiven == false)">Deaktivirani</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid gap-1">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Išči</button>
+            @if (filtrirano)
+            {
+                <a asp-action="Index" class="btn btn-link btn-sm">Počisti filtre</a>
+            }
+        </div>
+    </div>
+</form>
+
+<p class="text-muted small mb-2">Najdenih uporabnikov: <strong>@Model.Uporabniki.Count</strong></p>
+
+@if (Model.Uporabniki.Count == 0)
+{
+    <div class="alert alert-info"><i class="bi bi-info-circle"></i> Ni uporabnikov, ki bi ustrezali izbranim pogojem.</div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Uporabnik</th>
+                        <th>Vloga</th>
+                        <th>Stanje</th>
+                        <th>Član od</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.Uporabniki)
+                    {
+                        <tr class="@(u.Aktiven ? "" : "text-muted")">
+                            <td>
+                                <div class="fw-semibold">@u.PolnoIme</div>
+                                <div class="small text-muted">@u.Email</div>
+                            </td>
+                            <td><span class="badge @Vloge.BarvaZnacke(u.Vloga)">@u.Vloga</span></td>
+                            <td>
+                                @if (u.Aktiven)
+                                {
+                                    <span class="badge text-bg-success">Aktiven</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Deaktiviran</span>
+                                }
+                            </td>
+                            <td class="small">@u.Ustvarjen.ToString("d. M. yyyy", CultureInfo.InvariantCulture)</td>
+                            <td class="text-end">
+                                <a asp-action="Podrobnosti" asp-route-id="@u.Id" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-person-gear"></i> Uredi
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -33,6 +33,12 @@
                                 <a class="nav-link" asp-controller="Rezervacije" asp-action="MojeRezervacije">Moje rezervacije</a>
                             </li>
                         }
+                        @if (User.IsInRole(Test.Models.Vloge.Administrator))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Uporabniki" asp-action="Index"><i class="bi bi-people"></i> Uporabniki</a>
+                            </li>
+                        }
                     </ul>
                     <partial name="_LoginPartial" />
                 </div>

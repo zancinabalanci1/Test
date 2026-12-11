@@ -12,11 +12,24 @@ namespace Test.Data
     {
         public const string GesloDemo = "Demo1234";
 
+        /// <summary>
+        /// Računi, ki so izpisani na strani za prijavo – po en za vsako vlogo.
+        /// </summary>
         public static readonly (string Email, string Ime, string Priimek, string Vloga)[] Racuni =
         [
             ("uporabnik@demo.si", "Ana", "Novak", Vloge.Uporabnik),
             ("upravljalec@demo.si", "Marko", "Kranjc", Vloge.Upravljalec),
             ("admin@demo.si", "Admin", "Sistema", Vloge.Administrator)
+        ];
+
+        /// <summary>
+        /// Dodatni navadni uporabniki, da ima administrator v seznamu kaj upravljati (US-39, US-42).
+        /// </summary>
+        public static readonly (string Email, string Ime, string Priimek, bool Aktiven)[] DodatniUporabniki =
+        [
+            ("luka.horvat@demo.si", "Luka", "Horvat", true),
+            ("maja.zupan@demo.si", "Maja", "Zupan", true),
+            ("peter.kos@demo.si", "Peter", "Kos", false)
         ];
 
         public static async Task NapolniAsync(
@@ -35,17 +48,35 @@ namespace Test.Data
 
             foreach (var (email, ime, priimek, vloga) in Racuni)
             {
-                if (await uporabniki.FindByEmailAsync(email) is not null)
-                {
-                    continue;
-                }
+                await DodajUporabnikaAsync(uporabniki, email, ime, priimek, vloga, aktiven: true);
+            }
 
-                var uporabnik = new ApplicationUser { UserName = email, Email = email, Ime = ime, Priimek = priimek };
-                await uporabniki.CreateAsync(uporabnik, GesloDemo);
-                await uporabniki.AddToRoleAsync(uporabnik, vloga);
+            foreach (var (email, ime, priimek, aktiven) in DodatniUporabniki)
+            {
+                await DodajUporabnikaAsync(uporabniki, email, ime, priimek, Vloge.Uporabnik, aktiven);
             }
 
             await DodajDemoRezervacijeAsync(db, uporabniki, cas);
+        }
+
+        private static async Task DodajUporabnikaAsync(
+            UserManager<ApplicationUser> uporabniki, string email, string ime, string priimek, string vloga, bool aktiven)
+        {
+            if (await uporabniki.FindByEmailAsync(email) is not null)
+            {
+                return;
+            }
+
+            var uporabnik = new ApplicationUser
+            {
+                UserName = email,
+                Email = email,
+                Ime = ime,
+                Priimek = priimek,
+                Aktiven = aktiven
+            };
+            await uporabniki.CreateAsync(uporabnik, GesloDemo);
+            await uporabniki.AddToRoleAsync(uporabnik, vloga);
         }
 
         private static async Task DodajDemoRezervacijeAsync(
