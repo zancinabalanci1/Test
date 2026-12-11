@@ -25,9 +25,15 @@ namespace Test.Services
         Task<KoledarViewModel?> PridobiKoledarAsync(int prostorId, DateOnly zacetniDan, int steviloDni = 7);
 
         /// <summary>
-        /// Ustvari enkratno rezervacijo enega termina (US-12).
+        /// Preveri izbrani začetni termin in izračuna, koliko ur je mogoče rezervirati (US-18, US-19).
+        /// Vrne null, če prostor ne obstaja.
         /// </summary>
-        Task<RezultatRezervacije> UstvariAsync(int prostorId, DateTime zacetek, string uporabnikId);
+        Task<NovaRezervacijaViewModel?> PripraviRezervacijoAsync(int prostorId, DateTime zacetek);
+
+        /// <summary>
+        /// Ustvari enkratno rezervacijo za eno ali več zaporednih ur (US-12, US-18, US-19).
+        /// </summary>
+        Task<RezultatRezervacije> UstvariAsync(int prostorId, DateTime zacetek, string uporabnikId, int trajanjeUr = 1);
 
         /// <summary>
         /// Vrne rezervacijo skupaj s prostorom ali null.

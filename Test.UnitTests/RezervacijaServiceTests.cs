@@ -229,7 +229,7 @@ namespace Test.UnitTests
             var rezultat = await UstvariStoritev(baza).UstvariAsync(prostor.Id, Danes.ToDateTime(new TimeOnly(9, 0)), "u1");
 
             Assert.IsFalse(rezultat.Uspeh);
-            Assert.AreEqual("Termina v preteklosti ni mogoče rezervirati.", rezultat.Napaka);
+            Assert.AreEqual("Izbrana ura je danes že minila. Izberite poznejši termin.", rezultat.Napaka);
         }
 
         [TestMethod]
@@ -243,7 +243,7 @@ namespace Test.UnitTests
             var rezultat = await UstvariStoritev(baza).UstvariAsync(prostor.Id, zacetek, "u1");
 
             Assert.IsFalse(rezultat.Uspeh);
-            Assert.AreEqual("Izbrani termin je že zaseden. Izberite drug termin.", rezultat.Napaka);
+            Assert.AreEqual(RezervacijaService.ZasedenTermin, rezultat.Napaka);
             Assert.AreEqual(1, baza.Kontekst.Rezervacije.Count());
         }
 
@@ -466,6 +466,197 @@ namespace Test.UnitTests
         {
             Assert.AreEqual(opis, status.Opis());
             Assert.AreEqual(barva, status.BarvaZnacke());
+        }
+
+        // ---------- US-18: termini v preteklosti ----------
+
+        [TestMethod]
+        public async Task Test_UstvariAsync_DatumVPreteklosti_VrneNapako()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+
+            var rezultat = await UstvariStoritev(baza).UstvariAsync(prostor.Id, Danes.AddDays(-1).ToDateTime(new TimeOnly(18, 0)), "u1");
+
+            Assert.IsFalse(rezultat.Uspeh);
+            Assert.AreEqual("Izbrani datum je v preteklosti. Rezervirate lahko samo prihodnje termine.", rezultat.Napaka);
+            Assert.AreEqual(0, baza.Kontekst.Rezervacije.Count());
+        }
+
+        [TestMethod]
+        public async Task Test_UstvariAsync_DanesPoznejsaUra_JeDovoljena()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+
+            var rezultat = await UstvariStoritev(baza).UstvariAsync(prostor.Id, Danes.ToDateTime(new TimeOnly(11, 0)), "u1");
+
+            Assert.IsTrue(rezultat.Uspeh);
+        }
+
+        // ---------- US-19: omejevanje trajanja ----------
+
+        [TestMethod]
+        public async Task Test_UstvariAsync_DveUri_ShraniRezervacijoZDvemaUrama()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana"); // privzeto največ 2 uri
+            var zacetek = Jutri.ToDateTime(new TimeOnly(18, 0));
+
+            var rezultat = await UstvariStoritev(baza).UstvariAsync(prostor.Id, zacetek, "u1", 2);
+
+            Assert.IsTrue(rezultat.Uspeh);
+            Assert.AreEqual(zacetek.AddHours(2), baza.Kontekst.Rezervacije.Single().Konec);
+        }
+
+        [TestMethod]
+        public async Task Test_UstvariAsync_PredolgoTrajanje_VrneNapako()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+
+            var rezultat = await UstvariStoritev(baza).UstvariAsync(prostor.Id, Jutri.ToDateTime(new TimeOnly(12, 0)), "u1", 3);
+
+            Assert.IsFalse(rezultat.Uspeh);
+            Assert.AreEqual("Najdaljše dovoljeno trajanje rezervacije za ta prostor je 2 uri.", rezultat.Napaka);
+            Assert.AreEqual(0, baza.Kontekst.Rezervacije.Count());
+        }
+
+        [TestMethod]
+        [DataRow(0)]
+        [DataRow(-1)]
+        public async Task Test_UstvariAsync_TrajanjeManjKotEnaUra_VrneNapako(int trajanje)
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+
+            var rezultat = await UstvariStoritev(baza).UstvariAsync(prostor.Id, Jutri.ToDateTime(new TimeOnly(12, 0)), "u1", trajanje);
+
+            Assert.IsFalse(rezultat.Uspeh);
+            Assert.AreEqual("Trajanje rezervacije mora biti vsaj 1 ura.", rezultat.Napaka);
+        }
+
+        [TestMethod]
+        public async Task Test_UstvariAsync_KonecPoZaprtju_VrneNapako()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana"); // zapre ob 22:00
+
+            var rezultat = await UstvariStoritev(baza).UstvariAsync(prostor.Id, Jutri.ToDateTime(new TimeOnly(21, 0)), "u1", 2);
+
+            Assert.IsFalse(rezultat.Uspeh);
+            Assert.AreEqual("Rezervacija se mora končati do zaprtja prostora (22:00).", rezultat.Napaka);
+        }
+
+        [TestMethod]
+        public async Task Test_UstvariAsync_DrugaUraZasedena_VrneNapako()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+            DodajRezervacijo(baza, prostor.Id, Jutri.ToDateTime(new TimeOnly(19, 0)));
+
+            var rezultat = await UstvariStoritev(baza).UstvariAsync(prostor.Id, Jutri.ToDateTime(new TimeOnly(18, 0)), "u1", 2);
+
+            Assert.IsFalse(rezultat.Uspeh);
+            Assert.AreEqual(RezervacijaService.ZasedenTermin, rezultat.Napaka);
+        }
+
+        // ---------- PripraviRezervacijoAsync ----------
+
+        private static SportniProstor DodajProstorZMaksimumom(TestnaBaza baza, int najdaljseUr)
+        {
+            var prostor = baza.Dodaj("Dvorana");
+            prostor.NajdaljseTrajanjeUr = najdaljseUr;
+            baza.Kontekst.SaveChanges();
+            return prostor;
+        }
+
+        [TestMethod]
+        public async Task Test_PripraviRezervacijoAsync_ProstTermin_VrneVsaDovoljenaTrajanja()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = DodajProstorZMaksimumom(baza, 4);
+            var zacetek = Jutri.ToDateTime(new TimeOnly(12, 0));
+
+            var model = await UstvariStoritev(baza).PripraviRezervacijoAsync(prostor.Id, zacetek);
+
+            Assert.IsNotNull(model);
+            Assert.IsNull(model.Napaka);
+            Assert.AreEqual(zacetek, model.Zacetek);
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4 }, model.MoznaTrajanja.ToArray());
+            Assert.AreEqual(80m, model.Cena(4));
+        }
+
+        [TestMethod]
+        public async Task Test_PripraviRezervacijoAsync_NaslednjaUraZasedena_OmejiTrajanje()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = DodajProstorZMaksimumom(baza, 4);
+            DodajRezervacijo(baza, prostor.Id, Jutri.ToDateTime(new TimeOnly(14, 0)), StatusRezervacije.Potrjena);
+
+            var model = await UstvariStoritev(baza).PripraviRezervacijoAsync(prostor.Id, Jutri.ToDateTime(new TimeOnly(12, 0)));
+
+            CollectionAssert.AreEqual(new[] { 1, 2 }, model!.MoznaTrajanja.ToArray());
+        }
+
+        [TestMethod]
+        public async Task Test_PripraviRezervacijoAsync_PredZaprtjem_OmejiTrajanje()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = DodajProstorZMaksimumom(baza, 4);
+
+            var model = await UstvariStoritev(baza).PripraviRezervacijoAsync(prostor.Id, Jutri.ToDateTime(new TimeOnly(20, 0)));
+
+            CollectionAssert.AreEqual(new[] { 1, 2 }, model!.MoznaTrajanja.ToArray());
+        }
+
+        [TestMethod]
+        public async Task Test_PripraviRezervacijoAsync_ZasedenTermin_VrneNapako()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+            var zacetek = Jutri.ToDateTime(new TimeOnly(18, 0));
+            DodajRezervacijo(baza, prostor.Id, zacetek);
+
+            var model = await UstvariStoritev(baza).PripraviRezervacijoAsync(prostor.Id, zacetek);
+
+            Assert.IsNotNull(model);
+            Assert.AreEqual(RezervacijaService.ZasedenTermin, model.Napaka);
+            Assert.AreEqual(0, model.MoznaTrajanja.Count);
+        }
+
+        [TestMethod]
+        public async Task Test_PripraviRezervacijoAsync_PreteklaUra_VrneNapako()
+        {
+            using var baza = new TestnaBaza();
+            var prostor = baza.Dodaj("Dvorana");
+
+            var model = await UstvariStoritev(baza).PripraviRezervacijoAsync(prostor.Id, Danes.ToDateTime(new TimeOnly(9, 0)));
+
+            Assert.AreEqual("Izbrana ura je danes že minila. Izberite poznejši termin.", model?.Napaka);
+        }
+
+        [TestMethod]
+        public async Task Test_PripraviRezervacijoAsync_NeobstojecProstor_VrneNull()
+        {
+            using var baza = new TestnaBaza();
+
+            Assert.IsNull(await UstvariStoritev(baza).PripraviRezervacijoAsync(999, Jutri.ToDateTime(new TimeOnly(12, 0))));
+        }
+
+        // ---------- SlovenskaBesedila ----------
+
+        [TestMethod]
+        [DataRow(1, "1 ura")]
+        [DataRow(2, "2 uri")]
+        [DataRow(3, "3 ure")]
+        [DataRow(4, "4 ure")]
+        [DataRow(5, "5 ur")]
+        [DataRow(12, "12 ur")]
+        [DataRow(101, "101 ura")]
+        public void Test_Ure_VrnePravilnoObliko(int stevilo, string pricakovano)
+        {
+            Assert.AreEqual(pricakovano, SlovenskaBesedila.Ure(stevilo));
         }
 
         // ---------- SlovenskiCas ----------

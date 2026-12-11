@@ -1,0 +1,74 @@
+@model NovaRezervacijaViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Nova rezervacija – " + Model.Prostor.Naziv;
+    var odIso = Model.Od?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    var zacetekIso = Model.Zacetek.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Prostori" asp-action="Index">Športni prostori</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Prostori" asp-action="Podrobnosti" asp-route-id="@Model.Prostor.Id">@Model.Prostor.Naziv</a></li>
+        <li class="breadcrumb-item"><a asp-action="Koledar" asp-route-id="@Model.Prostor.Id" asp-route-od="@odIso">Razpoložljivost</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Nova rezervacija</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <form asp-action="Rezerviraj" method="post" class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 mb-3"><i class="bi bi-calendar-plus text-primary"></i> Nova rezervacija</h1>
+
+                <dl class="row mb-3">
+                    <dt class="col-sm-4">Prostor</dt>
+                    <dd class="col-sm-8">@Model.Prostor.Naziv</dd>
+
+                    <dt class="col-sm-4">Lokacija</dt>
+                    <dd class="col-sm-8">@Model.Prostor.Naslov, @Model.Prostor.Mesto</dd>
+
+                    <dt class="col-sm-4">Datum</dt>
+                    <dd class="col-sm-8">@Model.Zacetek.ToString("d. M. yyyy", CultureInfo.InvariantCulture)</dd>
+
+                    <dt class="col-sm-4">Začetek</dt>
+                    <dd class="col-sm-8">@Model.Zacetek.ToString("HH:mm", CultureInfo.InvariantCulture)</dd>
+                </dl>
+
+                <div class="mb-2">
+                    <label for="trajanje" class="form-label fw-semibold">Trajanje</label>
+                    <select id="trajanje" name="trajanje" class="form-select">
+                        @foreach (var ure in Model.MoznaTrajanja)
+                        {
+                            <option value="@ure">
+                                @SlovenskaBesedila.Ure(ure)
+                                (@Model.Zacetek.ToString("HH:mm", CultureInfo.InvariantCulture) – @Model.Zacetek.AddHours(ure).ToString("HH:mm", CultureInfo.InvariantCulture),
+                                @Model.Cena(ure).ToString("0.##") €)
+                            </option>
+                        }
+                    </select>
+                </div>
+                <p class="small text-muted mb-0">
+                    <i class="bi bi-info-circle"></i>
+                    Najdaljše dovoljeno trajanje za ta prostor je @SlovenskaBesedila.Ure(Model.Prostor.NajdaljseTrajanjeUr).
+                    @if (Model.MoznaTrajanja.Count < Model.Prostor.NajdaljseTrajanjeUr)
+                    {
+                        <text>Daljše trajanje ni mogoče, ker je naslednja ura že zasedena ali se prostor prej zapre.</text>
+                    }
+                </p>
+
+                <input type="hidden" name="prostorId" value="@Model.Prostor.Id" />
+                <input type="hidden" name="zacetek" value="@zacetekIso" />
+                <input type="hidden" name="od" value="@odIso" />
+            </div>
+            <div class="card-footer bg-white border-0 d-flex flex-wrap gap-2 justify-content-end pb-4 px-4">
+                <a class="btn btn-outline-secondary" asp-action="Koledar" asp-route-id="@Model.Prostor.Id" asp-route-od="@odIso">
+                    Nazaj na koledar
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check2"></i> Potrdi rezervacijo
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

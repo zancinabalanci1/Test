@@ -62,7 +62,50 @@ namespace Test.Services
             };
         }
 
-        public async Task<RezultatRezervacije> UstvariAsync(int prostorId, DateTime zacetek, string uporabnikId)
+        public async Task<NovaRezervacijaViewModel?> PripraviRezervacijoAsync(int prostorId, DateTime zacetek)
+        {
+            var prostor = await _db.SportniProstori
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == prostorId && p.Aktiven);
+            if (prostor is null)
+            {
+                return null;
+            }
+
+            var napaka = PreveriTermin(prostor, zacetek, 1, Zdaj);
+            if (napaka is not null)
+            {
+                return new NovaRezervacijaViewModel { Prostor = prostor, Zacetek = zacetek, Napaka = napaka };
+            }
+
+            var konecDneva = DateOnly.FromDateTime(zacetek).ToDateTime(prostor.DelovniCasDo);
+            var zasedeno = await AktivneRezervacije(prostorId, zacetek, konecDneva).ToListAsync();
+
+            // Trajanje lahko podaljšujemo uro za uro, dokler ne naletimo na zasedeno uro,
+            // zaprtje prostora ali najdaljše dovoljeno trajanje.
+            var moznaTrajanja = new List<int>();
+            for (var ure = 1; ure <= prostor.NajdaljseTrajanjeUr; ure++)
+            {
+                var zacetekUre = zacetek.AddHours(ure - 1);
+                var konecUre = zacetek.AddHours(ure);
+                if (konecUre > konecDneva || zasedeno.Any(r => r.Zacetek < konecUre && r.Konec > zacetekUre))
+                {
+                    break;
+                }
+
+                moznaTrajanja.Add(ure);
+            }
+
+            return new NovaRezervacijaViewModel
+            {
+                Prostor = prostor,
+                Zacetek = zacetek,
+                MoznaTrajanja = moznaTrajanja,
+                Napaka = moznaTrajanja.Count == 0 ? ZasedenTermin : null
+            };
+        }
+
+        public async Task<RezultatRezervacije> UstvariAsync(int prostorId, DateTime zacetek, string uporabnikId, int trajanjeUr = 1)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(uporabnikId);
 
@@ -73,23 +116,17 @@ namespace Test.Services
                 return RezultatRezervacije.Neuspesno("Izbrani športni prostor ne obstaja.");
             }
 
-            var konec = zacetek + DolzinaTermina;
-            var jeVeljavenTermin = TerminiDneva(prostor, DateOnly.FromDateTime(zacetek))
-                .Any(t => t.Zacetek == zacetek);
-            if (!jeVeljavenTermin)
+            // Strežniško preverjanje termina – ne zanašamo se na to, kar je prikazano v brskalniku (US-18).
+            var napaka = PreveriTermin(prostor, zacetek, trajanjeUr, Zdaj);
+            if (napaka is not null)
             {
-                return RezultatRezervacije.Neuspesno(
-                    $"Termin mora biti v delovnem času prostora ({prostor.DelovniCasOpis}) in se začeti ob polni uri.");
+                return RezultatRezervacije.Neuspesno(napaka);
             }
 
-            if (zacetek <= Zdaj)
-            {
-                return RezultatRezervacije.Neuspesno("Termina v preteklosti ni mogoče rezervirati.");
-            }
-
+            var konec = zacetek.AddHours(trajanjeUr);
             if (await AktivneRezervacije(prostorId, zacetek, konec).AnyAsync())
             {
-                return RezultatRezervacije.Neuspesno("Izbrani termin je že zaseden. Izberite drug termin.");
+                return RezultatRezervacije.Neuspesno(ZasedenTermin);
             }
 
             var rezervacija = new Rezervacija
@@ -165,6 +202,51 @@ namespace Test.Services
             await _db.SaveChangesAsync();
 
             return RezultatRezervacije.Uspesno(rezervacija);
+        }
+
+        public const string ZasedenTermin =
+            "Izbrani termin (ali del njega) je že zaseden. Izberite drug termin ali krajše trajanje.";
+
+        /// <summary>
+        /// Preveri pravila za termin rezervacije. Vrne opis napake ali null, če je termin veljaven.
+        /// </summary>
+        private static string? PreveriTermin(SportniProstor prostor, DateTime zacetek, int trajanjeUr, DateTime zdaj)
+        {
+            // US-19: omejitev trajanja, ki jo določi upravljalec prostora.
+            if (trajanjeUr < 1)
+            {
+                return "Trajanje rezervacije mora biti vsaj 1 ura.";
+            }
+
+            if (trajanjeUr > prostor.NajdaljseTrajanjeUr)
+            {
+                return $"Najdaljše dovoljeno trajanje rezervacije za ta prostor je {SlovenskaBesedila.Ure(prostor.NajdaljseTrajanjeUr)}.";
+            }
+
+            // Delovni čas.
+            var datum = DateOnly.FromDateTime(zacetek);
+            if (!TerminiDneva(prostor, datum).Any(t => t.Zacetek == zacetek))
+            {
+                return $"Termin mora biti v delovnem času prostora ({prostor.DelovniCasOpis}) in se začeti ob polni uri.";
+            }
+
+            if (zacetek.AddHours(trajanjeUr) > datum.ToDateTime(prostor.DelovniCasDo))
+            {
+                return $"Rezervacija se mora končati do zaprtja prostora ({prostor.DelovniCasDo.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}).";
+            }
+
+            // US-18: termini v preteklosti.
+            if (datum < DateOnly.FromDateTime(zdaj))
+            {
+                return "Izbrani datum je v preteklosti. Rezervirate lahko samo prihodnje termine.";
+            }
+
+            if (zacetek <= zdaj)
+            {
+                return "Izbrana ura je danes že minila. Izberite poznejši termin.";
+            }
+
+            return null;
         }
 
         /// <summary>

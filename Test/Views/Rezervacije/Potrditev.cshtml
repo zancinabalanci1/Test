@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Rezervacija oddana";
     var prostor = Model.SportniProstor!;
+    var ure = (int)Math.Round((Model.Konec - Model.Zacetek).TotalHours);
 }
 
 <div class="row justify-content-center">
@@ -33,8 +34,11 @@
                         @Model.Zacetek.ToString("HH:mm", CultureInfo.InvariantCulture) – @Model.Konec.ToString("HH:mm", CultureInfo.InvariantCulture)
                     </dd>
 
+                    <dt class="col-sm-4">Trajanje</dt>
+                    <dd class="col-sm-8">@SlovenskaBesedila.Ure(ure)</dd>
+
                     <dt class="col-sm-4">Cena</dt>
-                    <dd class="col-sm-8">@prostor.CenaNaUro.ToString("0.##") €</dd>
+                    <dd class="col-sm-8">@((prostor.CenaNaUro * ure).ToString("0.##")) €</dd>
 
                     <dt class="col-sm-4">Status</dt>
                     <dd class="col-sm-8"><span class="badge @Model.Status.BarvaZnacke()">@Model.Status.Opis()</span></dd>

@@ -73,7 +73,7 @@ else
                                     <div class="small text-muted">@r.SportniProstor?.Mesto</div>
                                 </td>
                                 <td>@Termin(r)</td>
-                                <td>@(r.SportniProstor?.CenaNaUro.ToString("0.##")) €</td>
+                                <td>@(((r.SportniProstor?.CenaNaUro ?? 0) * (decimal)(r.Konec - r.Zacetek).TotalHours).ToString("0.##")) €</td>
                                 <td><span class="badge @r.Status.BarvaZnacke()">@r.Status.Opis()</span></td>
                                 <td class="text-end">
                                     <form asp-action="Preklici" asp-route-id="@r.Id" method="post" class="d-inline"

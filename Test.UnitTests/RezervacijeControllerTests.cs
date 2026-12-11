@@ -39,8 +39,18 @@ namespace Test.UnitTests
                 return Task.FromResult(koledar);
             }
 
-            public Task<RezultatRezervacije> UstvariAsync(int prostorId, DateTime zacetek, string uporabnikId) =>
-                Task.FromResult(Rezultat);
+            public int? ZahtevanoTrajanje { get; private set; }
+
+            public Task<RezultatRezervacije> UstvariAsync(int prostorId, DateTime zacetek, string uporabnikId, int trajanjeUr = 1)
+            {
+                ZahtevanoTrajanje = trajanjeUr;
+                return Task.FromResult(Rezultat);
+            }
+
+            public NovaRezervacijaViewModel? Priprava { get; set; }
+
+            public Task<NovaRezervacijaViewModel?> PripraviRezervacijoAsync(int prostorId, DateTime zacetek) =>
+                Task.FromResult(Priprava);
 
             public Task<Rezervacija?> PridobiAsync(int id) => Task.FromResult(ObstojecaRezervacija);
 
@@ -120,6 +130,73 @@ namespace Test.UnitTests
         }
 
         [TestMethod]
+        public async Task Test_Koledar_PreteklDatum_PrikazeOpozorilo()
+        {
+            var controller = UstvariKontroler(new LaznaRezervacijaService());
+
+            await controller.Koledar(3, Danes.AddDays(-1));
+
+            StringAssert.Contains(controller.ViewData[RezervacijeController.KljucOpozorila] as string, "Pretekli datumi");
+        }
+
+        [TestMethod]
+        public async Task Test_Koledar_DanasnjiAliPrihodnjiDatum_BrezOpozorila()
+        {
+            var controller = UstvariKontroler(new LaznaRezervacijaService());
+
+            await controller.Koledar(3, Danes);
+
+            Assert.IsNull(controller.ViewData[RezervacijeController.KljucOpozorila]);
+        }
+
+        // ---------- Nova (US-18, US-19) ----------
+
+        private static NovaRezervacijaViewModel Priprava(string? napaka = null) => new()
+        {
+            Prostor = new SportniProstor { Id = 3, Naziv = "Dvorana" },
+            Zacetek = Zdaj.AddDays(1),
+            MoznaTrajanja = napaka is null ? [1, 2] : [],
+            Napaka = napaka
+        };
+
+        [TestMethod]
+        public async Task Test_Nova_ProstTermin_VrnePogledZIzbiroTrajanja()
+        {
+            var priprava = Priprava();
+            var service = new LaznaRezervacijaService { Priprava = priprava };
+
+            var rezultat = await UstvariKontroler(service).Nova(3, Zdaj.AddDays(1), Danes);
+
+            var pogled = rezultat as ViewResult;
+            Assert.IsNotNull(pogled);
+            Assert.AreSame(priprava, pogled.Model);
+            Assert.AreEqual(Danes, priprava.Od);
+        }
+
+        [TestMethod]
+        public async Task Test_Nova_NeveljavenTermin_PreusmeriNaKoledarZNapako()
+        {
+            var service = new LaznaRezervacijaService { Priprava = Priprava("Izbrana ura je danes že minila.") };
+            var controller = UstvariKontroler(service);
+
+            var rezultat = await controller.Nova(3, Zdaj.AddHours(-2), new DateOnly(2026, 12, 14));
+
+            var preusmeritev = rezultat as RedirectToActionResult;
+            Assert.IsNotNull(preusmeritev);
+            Assert.AreEqual(nameof(RezervacijeController.Koledar), preusmeritev.ActionName);
+            Assert.AreEqual("2026-12-14", preusmeritev.RouteValues?["od"]);
+            Assert.AreEqual("Izbrana ura je danes že minila.", controller.TempData[RezervacijeController.KljucNapake]);
+        }
+
+        [TestMethod]
+        public async Task Test_Nova_NeobstojecProstor_VrneNotFound()
+        {
+            var rezultat = await UstvariKontroler(new LaznaRezervacijaService()).Nova(999, Zdaj.AddDays(1), null);
+
+            Assert.IsInstanceOfType(rezultat, typeof(NotFoundResult));
+        }
+
+        [TestMethod]
         public async Task Test_Koledar_NeobstojecProstor_VrneNotFound()
         {
             var service = new LaznaRezervacijaService { ProstorObstaja = false };
@@ -139,10 +216,11 @@ namespace Test.UnitTests
                 Rezultat = RezultatRezervacije.Uspesno(new Rezervacija { Id = 17 })
             };
 
-            var rezultat = await UstvariKontroler(service).Rezerviraj(3, Zdaj.AddDays(1), Danes);
+            var rezultat = await UstvariKontroler(service).Rezerviraj(3, Zdaj.AddDays(1), Danes, 2);
 
             var preusmeritev = rezultat as RedirectToActionResult;
             Assert.IsNotNull(preusmeritev);
+            Assert.AreEqual(2, service.ZahtevanoTrajanje);
             Assert.AreEqual(nameof(RezervacijeController.Potrditev), preusmeritev.ActionName);
             Assert.AreEqual(17, preusmeritev.RouteValues?["id"]);
         }

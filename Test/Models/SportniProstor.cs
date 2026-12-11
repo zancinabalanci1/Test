@@ -47,6 +47,13 @@ namespace Test.Models
         [Display(Name = "Odprto do")]
         public TimeOnly DelovniCasDo { get; set; } = new(22, 0);
 
+        /// <summary>
+        /// Najdaljše dovoljeno trajanje ene rezervacije v urah (US-19). Določi ga upravljalec prostora.
+        /// </summary>
+        [Range(1, 12, ErrorMessage = "Najdaljše trajanje mora biti med 1 in 12 ur.")]
+        [Display(Name = "Najdaljše trajanje rezervacije (ure)")]
+        public int NajdaljseTrajanjeUr { get; set; } = 2;
+
         [Url]
         [StringLength(500)]
         [Display(Name = "Slika (URL)")]

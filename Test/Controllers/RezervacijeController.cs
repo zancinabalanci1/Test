@@ -9,12 +9,14 @@ namespace Test.Controllers
     /// <summary>
     /// Termini in rezervacije športnih prostorov.
     /// US-11 Koledar razpoložljivosti, US-12 Enkratna rezervacija,
-    /// US-14 Preklic rezervacije, US-15 Pregled in zgodovina rezervacij.
+    /// US-14 Preklic rezervacije, US-15 Pregled in zgodovina rezervacij,
+    /// US-18 Preprečevanje rezervacij iz preteklosti, US-19 Omejevanje časa rezervacije.
     /// </summary>
     public class RezervacijeController : Controller
     {
         public const string KljucNapake = "Napaka";
         public const string KljucSporocila = "Sporocilo";
+        public const string KljucOpozorila = "Opozorilo";
 
         private readonly IRezervacijaService _rezervacije;
         private readonly TimeProvider _cas;
@@ -40,14 +42,41 @@ namespace Test.Controllers
                 return NotFound();
             }
 
+            // US-18: preteklih dni ni mogoče izbrati – uporabnika na to opozorimo.
+            if (od is DateOnly zahtevan && zahtevan < danes)
+            {
+                ViewData[KljucOpozorila] = "Pretekli datumi niso na voljo za rezervacijo, zato je prikazan koledar od danes naprej.";
+            }
+
             return View(koledar);
+        }
+
+        // GET: /Rezervacije/Nova?prostorId=5&zacetek=2026-12-14T18:00
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> Nova(int prostorId, DateTime zacetek, DateOnly? od)
+        {
+            var model = await _rezervacije.PripraviRezervacijoAsync(prostorId, zacetek);
+            if (model is null)
+            {
+                return NotFound();
+            }
+
+            if (model.Napaka is not null)
+            {
+                TempData[KljucNapake] = model.Napaka;
+                return RedirectToAction(nameof(Koledar), new { id = prostorId, od = VIso(od) });
+            }
+
+            model.Od = od;
+            return View(model);
         }
 
         // POST: /Rezervacije/Rezerviraj
         [HttpPost]
         [Authorize]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Rezerviraj(int prostorId, DateTime zacetek, DateOnly? od)
+        public async Task<IActionResult> Rezerviraj(int prostorId, DateTime zacetek, DateOnly? od, int trajanje = 1)
         {
             var uporabnikId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(uporabnikId))
@@ -55,15 +84,11 @@ namespace Test.Controllers
                 return Challenge();
             }
 
-            var rezultat = await _rezervacije.UstvariAsync(prostorId, zacetek, uporabnikId);
+            var rezultat = await _rezervacije.UstvariAsync(prostorId, zacetek, uporabnikId, trajanje);
             if (!rezultat.Uspeh)
             {
                 TempData[KljucNapake] = rezultat.Napaka;
-                return RedirectToAction(nameof(Koledar), new
-                {
-                    id = prostorId,
-                    od = od?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
-                });
+                return RedirectToAction(nameof(Koledar), new { id = prostorId, od = VIso(od) });
             }
 
             return RedirectToAction(nameof(Potrditev), new { id = rezultat.Rezervacija!.Id });
@@ -126,5 +151,8 @@ namespace Test.Controllers
 
             return View(rezervacija);
         }
+
+        private static string? VIso(DateOnly? datum) =>
+            datum?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 }

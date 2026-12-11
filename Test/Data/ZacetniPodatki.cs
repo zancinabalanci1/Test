@@ -32,7 +32,8 @@ namespace Test.Data
                 Kapaciteta = 60,
                 CenaNaUro = 35m,
                 DelovniCasOd = new TimeOnly(16, 0),
-                DelovniCasDo = new TimeOnly(22, 0)
+                DelovniCasDo = new TimeOnly(22, 0),
+                NajdaljseTrajanjeUr = 3
             },
             new SportniProstor
             {
@@ -44,7 +45,8 @@ namespace Test.Data
                 Kapaciteta = 300,
                 CenaNaUro = 80m,
                 DelovniCasOd = new TimeOnly(8, 0),
-                DelovniCasDo = new TimeOnly(23, 0)
+                DelovniCasDo = new TimeOnly(23, 0),
+                NajdaljseTrajanjeUr = 4
             },
             new SportniProstor
             {
@@ -56,7 +58,8 @@ namespace Test.Data
                 Kapaciteta = 30,
                 CenaNaUro = 50m,
                 DelovniCasOd = new TimeOnly(9, 0),
-                DelovniCasDo = new TimeOnly(22, 0)
+                DelovniCasDo = new TimeOnly(22, 0),
+                NajdaljseTrajanjeUr = 2
             },
             new SportniProstor
             {
@@ -68,7 +71,8 @@ namespace Test.Data
                 Kapaciteta = 4,
                 CenaNaUro = 15m,
                 DelovniCasOd = new TimeOnly(7, 0),
-                DelovniCasDo = new TimeOnly(21, 0)
+                DelovniCasDo = new TimeOnly(21, 0),
+                NajdaljseTrajanjeUr = 2
             },
             new SportniProstor
             {
@@ -80,7 +84,8 @@ namespace Test.Data
                 Kapaciteta = 12,
                 CenaNaUro = 10m,
                 DelovniCasOd = new TimeOnly(8, 0),
-                DelovniCasDo = new TimeOnly(20, 0)
+                DelovniCasDo = new TimeOnly(20, 0),
+                NajdaljseTrajanjeUr = 2
             },
             new SportniProstor
             {
@@ -92,7 +97,8 @@ namespace Test.Data
                 Kapaciteta = 25,
                 CenaNaUro = 40m,
                 DelovniCasOd = new TimeOnly(6, 0),
-                DelovniCasDo = new TimeOnly(23, 0)
+                DelovniCasDo = new TimeOnly(23, 0),
+                NajdaljseTrajanjeUr = 3
             },
             new SportniProstor
             {
@@ -104,7 +110,8 @@ namespace Test.Data
                 Kapaciteta = 12,
                 CenaNaUro = 12m,
                 DelovniCasOd = new TimeOnly(9, 0),
-                DelovniCasDo = new TimeOnly(21, 0)
+                DelovniCasDo = new TimeOnly(21, 0),
+                NajdaljseTrajanjeUr = 2
             },
             new SportniProstor
             {
@@ -116,7 +123,8 @@ namespace Test.Data
                 Kapaciteta = 80,
                 CenaNaUro = 60m,
                 DelovniCasOd = new TimeOnly(6, 0),
-                DelovniCasDo = new TimeOnly(21, 0)
+                DelovniCasDo = new TimeOnly(21, 0),
+                NajdaljseTrajanjeUr = 4
             }
         ];
     }

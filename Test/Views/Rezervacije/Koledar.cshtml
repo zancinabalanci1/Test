@@ -1,10 +1,14 @@
 @model KoledarViewModel
 @using System.Globalization
+@inject TimeProvider Cas
 @{
     ViewData["Title"] = "Razpoložljivost – " + Model.Prostor.Naziv;
     var jePrijavljen = User.Identity?.IsAuthenticated == true;
+    var najdaljse = Model.Prostor.NajdaljseTrajanjeUr;
     var odIso = Model.ZacetniDan.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     var napaka = TempData[Test.Controllers.RezervacijeController.KljucNapake] as string;
+    var opozorilo = ViewData[Test.Controllers.RezervacijeController.KljucOpozorila] as string;
+    var danesIso = DateOnly.FromDateTime(Cas.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     var povratniUrl = Url.Action("Koledar", "Rezervacije", new { id = Model.Prostor.Id, od = odIso });
 }
 
@@ -28,7 +32,8 @@
         <p class="text-muted mb-0">
             <i class="bi bi-geo-alt"></i> @Model.Prostor.Naslov, @Model.Prostor.Mesto ·
             <i class="bi bi-clock"></i> @Model.Prostor.DelovniCasOpis ·
-            @Model.Prostor.CenaNaUro.ToString("0.##") € / uro
+            @Model.Prostor.CenaNaUro.ToString("0.##") € / uro ·
+            <i class="bi bi-hourglass-split"></i> največ @SlovenskaBesedila.Ure(najdaljse) na rezervacijo
         </p>
     </div>
 
@@ -42,7 +47,7 @@
         }
         <form asp-action="Koledar" asp-route-id="@Model.Prostor.Id" method="get" class="d-flex gap-2">
             <label for="od" class="visually-hidden">Od dneva</label>
-            <input id="od" name="od" type="date" class="form-control" value="@odIso" />
+            <input id="od" name="od" type="date" class="form-control" value="@odIso" min="@danesIso" />
             <button type="submit" class="btn btn-outline-primary">Prikaži</button>
         </form>
         <a class="btn btn-outline-secondary" asp-action="Koledar" asp-route-id="@Model.Prostor.Id"
@@ -51,6 +56,11 @@
         </a>
     </div>
 </div>
+
+@if (!string.IsNullOrEmpty(opozorilo))
+{
+    <div class="alert alert-warning"><i class="bi bi-calendar-x"></i> @opozorilo</div>
+}
 
 @if (!string.IsNullOrEmpty(napaka))
 {
@@ -105,22 +115,13 @@ else
                             {
                                 case StanjeTermina.Prost:
                                     <td class="termin-prost">
-                                        @if (jePrijavljen)
-                                        {
-                                            <form asp-action="Rezerviraj" method="post" class="m-0">
-                                                <input type="hidden" name="prostorId" value="@Model.Prostor.Id" />
-                                                <input type="hidden" name="zacetek" value="@termin.Zacetek.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)" />
-                                                <input type="hidden" name="od" value="@odIso" />
-                                                <button type="submit" class="btn btn-sm btn-success w-100"
-                                                        title="Rezerviraj @ImeDneva(dan.Datum) @termin.Zacetek.ToString("d. M. HH:mm", CultureInfo.InvariantCulture)">
-                                                    Prosto
-                                                </button>
-                                            </form>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-success small">Prosto</span>
-                                        }
+                                        <a class="btn btn-sm btn-success w-100" asp-action="Nova"
+                                           asp-route-prostorId="@Model.Prostor.Id"
+                                           asp-route-zacetek="@termin.Zacetek.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)"
+                                           asp-route-od="@odIso"
+                                           title="Rezerviraj @ImeDneva(dan.Datum) @termin.Zacetek.ToString("d. M. HH:mm", CultureInfo.InvariantCulture)">
+                                            Prosto
+                                        </a>
                                     </td>
                                     break;
                                 case StanjeTermina.Zaseden:
