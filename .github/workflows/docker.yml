@@ -1,4 +1,3 @@
-
 name: Build and Deploy Docker to Azure
 
 on:
@@ -9,9 +8,13 @@ on:
 
 env:
   AZURE_WEBAPP_NAME: rgisapi26
+  IMAGE_NAME: zancinabalanci/test-api
+  API_PORT: 8080
+  POSTMAN_COLLECTION: tests/postman/RGIS_API.postman_collection.json
 
 jobs:
-  docker:
+  # 1. Enotski testi (MSTest)
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -30,7 +33,89 @@ jobs:
 
       # Zagon Unit testov
       - name: Run Unit Tests
-        run: dotnet test --configuration Release
+        run: dotnet test --configuration Release --no-build
+
+  # 2. Funkcionalni testi REST API-ja (Postman/Newman) nad zagnano Docker sliko
+  functional-tests:
+    runs-on: ubuntu-latest
+    needs: test
+    permissions:
+      contents: read
+      checks: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image (lokalno, brez pusha)
+        run: docker build -t ${{ env.IMAGE_NAME }}:ci -f ./Test/Dockerfile .
+
+      - name: Start API container
+        run: >
+          docker run -d --name rgis-api
+          -p ${{ env.API_PORT }}:8080
+          -e ASPNETCORE_ENVIRONMENT=Development
+          ${{ env.IMAGE_NAME }}:ci
+
+      - name: Wait for API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:${{ env.API_PORT }}; then
+              echo "API je pripravljen"; exit 0
+            fi
+            echo "Čakam na API ($i/30)..."; sleep 2
+          done
+          echo "API se ni zagnal"; docker logs rgis-api; exit 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Newman
+        run: npm install -g newman newman-reporter-htmlextra
+
+      - name: Check Postman collection exists
+        run: |
+          if [ ! -f "${{ env.POSTMAN_COLLECTION }}" ]; then
+            echo "::error::Zbirka ${{ env.POSTMAN_COLLECTION }} ne obstaja v repozitoriju"; exit 1
+          fi
+
+      - name: Run Postman functional tests
+        run: >
+          newman run ${{ env.POSTMAN_COLLECTION }}
+          --env-var "baseUrl=http://localhost:${{ env.API_PORT }}"
+          --reporters cli,junit,htmlextra
+          --reporter-junit-export NewmanResults/newman-results.xml
+          --reporter-htmlextra-export NewmanResults/newman-report.html
+
+      - name: API container logs (ob napaki)
+        if: failure()
+        run: docker logs rgis-api
+
+      - name: Functional test report
+        uses: dorny/test-reporter@v2
+        if: always()
+        with:
+          name: Postman funkcionalni testi
+          path: NewmanResults/*.xml
+          reporter: java-junit
+
+      - name: Upload Newman results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: functional-test-results
+          path: NewmanResults
+
+  # 3. Gradnja in objava slike na Docker Hub (samo če so uspeli vsi testi)
+  build:
+    runs-on: ubuntu-latest
+    needs: functional-tests
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       # Docker Buildx
       - name: Set up Docker Buildx
@@ -51,12 +136,13 @@ jobs:
           file: ./Test/Dockerfile
           push: true
           tags: |
-            zancinabalanci/test-api:latest
-            zancinabalanci/test-api:${{ github.sha }}
+            ${{ env.IMAGE_NAME }}:latest
+            ${{ env.IMAGE_NAME }}:${{ github.sha }}
 
+  # 4. Namestitev v Azure
   deploy:
     runs-on: ubuntu-latest
-    needs: docker
+    needs: build
 
     steps:
       - name: Deploy to Azure Web App
@@ -64,6 +150,5 @@ jobs:
         with:
           app-name: ${{ env.AZURE_WEBAPP_NAME }}
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          images: index.docker.io/zancinabalanci/test-api:${{ github.sha }}
-
+          images: index.docker.io/${{ env.IMAGE_NAME }}:${{ github.sha }}
         
