@@ -1,0 +1,30 @@
+@model ProstorPodatki
+@{
+    ViewData["Title"] = "Dodaj športni prostor";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-action="Index">Moji prostori</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Nov prostor</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <h1 class="h3 mb-3"><i class="bi bi-plus-square"></i> Dodaj športni prostor</h1>
+        <form asp-action="Dodaj" method="post" class="card border-0 shadow-sm" novalidate>
+            <div class="card-body">
+                <partial name="_ProstorObrazec" model="Model" />
+            </div>
+            <div class="card-footer bg-white border-0 d-flex justify-content-end gap-2 pb-3">
+                <a asp-action="Index" class="btn btn-outline-secondary">Prekliči</a>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Shrani prostor</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

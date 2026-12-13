@@ -56,7 +56,22 @@ namespace Test.Data
                 await DodajUporabnikaAsync(uporabniki, email, ime, priimek, Vloge.Uporabnik, aktiven);
             }
 
+            await DodeliUpravljalcaAsync(db, uporabniki);
             await DodajDemoRezervacijeAsync(db, uporabniki, cas);
+        }
+
+        /// <summary>
+        /// Začetni prostori brez upravljalca dobijo demo upravljalca, da jih ta lahko ureja (US-21).
+        /// </summary>
+        private static async Task DodeliUpravljalcaAsync(ApplicationDbContext db, UserManager<ApplicationUser> uporabniki)
+        {
+            var upravljalec = await uporabniki.FindByEmailAsync(Racuni[1].Email);
+            foreach (var prostor in db.SportniProstori.Where(p => p.UpravljalecId == null))
+            {
+                prostor.UpravljalecId = upravljalec!.Id;
+            }
+
+            await db.SaveChangesAsync();
         }
 
         private static async Task DodajUporabnikaAsync(

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Test.Data;
@@ -25,13 +26,19 @@ builder.Services.ConfigureApplicationCookie(moznosti =>
     moznosti.LoginPath = "/Racun/Prijava";
     moznosti.LogoutPath = "/Racun/Odjava";
     moznosti.AccessDeniedPath = "/Racun/DostopZavrnjen";
+
+    // REST API (/api/...) ne preusmerja na prijavno stran, ampak vrne 401 oziroma 403.
+    moznosti.Events.OnRedirectToLogin = kontekst => PreusmeriAliVrniStatus(kontekst.HttpContext, kontekst.RedirectUri, StatusCodes.Status401Unauthorized);
+    moznosti.Events.OnRedirectToAccessDenied = kontekst => PreusmeriAliVrniStatus(kontekst.HttpContext, kontekst.RedirectUri, StatusCodes.Status403Forbidden);
 });
 
 // Varnostni žig preverimo ob vsaki zahtevi: deaktiviran uporabnik je takoj odjavljen,
 // sprememba vloge pa velja takoj (US-03, US-42).
 builder.Services.Configure<SecurityStampValidatorOptions>(moznosti => moznosti.ValidationInterval = TimeSpan.Zero);
 
-builder.Services.AddControllersWithViews();
+// Vrste prostorov v JSON-u kot besedilo ("Telovadnica"), sprejmemo pa tudi številke.
+builder.Services.AddControllersWithViews()
+    .AddJsonOptions(moznosti => moznosti.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // Lastne storitve
 builder.Services.AddScoped<IProstorService, ProstorService>();
@@ -39,6 +46,7 @@ builder.Services.AddScoped<IRezervacijaService, RezervacijaService>();
 builder.Services.AddScoped<IUporabnikiService, UporabnikiService>();
 builder.Services.AddScoped<IPrijavaService, PrijavaService>();
 builder.Services.AddScoped<IUpravljanjeUporabnikovService, UpravljanjeUporabnikovService>();
+builder.Services.AddScoped<IUpravljanjeProstorovService, UpravljanjeProstorovService>();
 
 // Ura po slovenskem času (strežnik teče v UTC, termini so po lokalnem času).
 builder.Services.AddSingleton<TimeProvider>(new SlovenskiCas());
@@ -81,6 +89,20 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();
+
+static Task PreusmeriAliVrniStatus(HttpContext http, string naslov, int status)
+{
+    if (http.Request.Path.StartsWithSegments("/api"))
+    {
+        http.Response.StatusCode = status;
+    }
+    else
+    {
+        http.Response.Redirect(naslov);
+    }
+
+    return Task.CompletedTask;
+}
 
 /// <summary>
 /// Vstopna točka aplikacije. Izključena iz pokritosti kode, ker gre za konfiguracijo, ne za logiko.

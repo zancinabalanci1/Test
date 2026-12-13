@@ -1,0 +1,112 @@
+@model IReadOnlyList<SportniProstor>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Moji prostori";
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+    var napaka = TempData[Test.Controllers.UporabnikiController.KljucNapake] as string;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-buildings"></i> Moji prostori</h1>
+        <p class="text-muted mb-0">Športni prostori, ki jih upravljate. Tu jih dodajate, urejate in brišete.</p>
+    </div>
+    <a asp-action="Dodaj" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Dodaj prostor</a>
+</div>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+@if (!string.IsNullOrEmpty(napaka))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-building-add fs-1 text-muted"></i>
+            <p class="mt-2 mb-3">Še ne upravljate nobenega prostora.</p>
+            <a asp-action="Dodaj" class="btn btn-outline-primary">Dodajte prvi prostor</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Prostor</th>
+                        <th>Vrsta</th>
+                        <th class="text-end">Kapaciteta</th>
+                        <th class="text-end">Cena / uro</th>
+                        <th>Delovni čas</th>
+                        <th>Stanje</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr class="@(p.Aktiven ? "" : "text-muted")">
+                            <td>
+                                <div class="fw-semibold">@p.Naziv</div>
+                                <div class="small text-muted">@p.Naslov, @p.Mesto</div>
+                            </td>
+                            <td class="small">@p.Tip.PrikaznoIme()</td>
+                            <td class="text-end">@p.Kapaciteta</td>
+                            <td class="text-end">@p.CenaNaUro.ToString("0.##", CultureInfo.InvariantCulture) €</td>
+                            <td class="small">@p.DelovniCasOpis</td>
+                            <td>
+                                @if (p.Aktiven)
+                                {
+                                    <span class="badge text-bg-success">Na voljo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Neaktiven</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Uredi" asp-route-id="@p.Id" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-pencil"></i> Uredi
+                                </a>
+                                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal"
+                                        data-bs-target="#izbrisi-@p.Id">
+                                    <i class="bi bi-trash"></i> Izbriši
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @foreach (var p in Model)
+    {
+        <div class="modal fade" id="izbrisi-@p.Id" tabindex="-1" aria-labelledby="naslov-izbrisi-@p.Id" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form asp-action="Izbrisi" asp-route-id="@p.Id" method="post" class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="naslov-izbrisi-@p.Id">Brisanje prostora</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zapri"></button>
+                    </div>
+                    <div class="modal-body">
+                        Ali res želite izbrisati prostor <strong>@p.Naziv</strong> (@p.Mesto)?
+                        Brisanja ni mogoče razveljaviti. Prostora s prihajajočimi rezervacijami ni mogoče izbrisati –
+                        takega lahko le označite kot neaktivnega.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Prekliči</button>
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Izbriši</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}

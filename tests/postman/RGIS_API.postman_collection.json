@@ -1,0 +1,1477 @@
+{
+  "info": {
+    "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
+    "name": "RGIS – Rezervacije športnih prostorov (REST API)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerja ProstoriApiController (GET, POST, PUT, DELETE /api/prostori) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Skupni test za vse zahtevke.",
+          "pm.test(\"Odzivni čas je pod 3 sekundami\", () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5001"
+    },
+    {
+      "key": "geslo",
+      "value": "Demo1234"
+    },
+    {
+      "key": "emailUporabnik",
+      "value": "uporabnik@demo.si"
+    },
+    {
+      "key": "emailUpravljalec",
+      "value": "upravljalec@demo.si"
+    },
+    {
+      "key": "emailAdmin",
+      "value": "admin@demo.si"
+    },
+    {
+      "key": "emailDeaktiviran",
+      "value": "peter.kos@demo.si"
+    },
+    {
+      "key": "prostorId",
+      "value": ""
+    },
+    {
+      "key": "taborId",
+      "value": ""
+    },
+    {
+      "key": "nazivProstora",
+      "value": ""
+    },
+    {
+      "key": "noviProstorId",
+      "value": ""
+    },
+    {
+      "key": "adminProstorId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Javni dostop – prostori (GET)",
+      "description": "Branje seznama in podrobnosti prostorov je dostopno brez prijave (US-06, US-07, US-08).",
+      "item": [
+        {
+          "name": "Zdravje aplikacije (health)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor je Healthy\", () => pm.expect(pm.response.text()).to.include(\"Healthy\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Seznam vseh prostorov",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaProstora = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"naziv\", \"naslov\", \"mesto\", \"tip\", \"tipOpis\", \"kapaciteta\", \"cenaNaUro\", \"delovniCasOd\", \"delovniCasDo\", \"aktiven\"],",
+                  "    properties: {",
+                  "        id: { type: \"integer\", minimum: 1 },",
+                  "        naziv: { type: \"string\", minLength: 1 },",
+                  "        mesto: { type: \"string\", minLength: 1 },",
+                  "        tip: { type: \"string\" },",
+                  "        kapaciteta: { type: \"integer\", minimum: 1 },",
+                  "        cenaNaUro: { type: \"number\", minimum: 0 },",
+                  "        delovniCasOd: { type: \"string\", pattern: \"^\\\\d{2}:\\\\d{2}:\\\\d{2}$\" },",
+                  "        aktiven: { type: \"boolean\" }",
+                  "    }",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor je JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\"));",
+                  "const prostori = pm.response.json();",
+                  "pm.test(\"Seznam ni prazen (začetni podatki)\", () => {",
+                  "    pm.expect(prostori).to.be.an(\"array\").that.is.not.empty;",
+                  "});",
+                  "pm.test(\"Vsak prostor ustreza shemi\", () => {",
+                  "    pm.response.to.have.jsonSchema({ type: \"array\", items: shemaProstora });",
+                  "});",
+                  "pm.test(\"Javni seznam vsebuje samo aktivne prostore\", () => {",
+                  "    prostori.forEach(p => pm.expect(p.aktiven).to.be.true);",
+                  "});",
+                  "pm.test(\"Seznam vsebuje Telovadnico Tabor\", () => {",
+                  "    pm.expect(prostori.map(p => p.naziv)).to.include(\"Telovadnica Tabor\");",
+                  "});",
+                  "// Id-ja si zapomnimo za naslednje zahtevke (veriženje).",
+                  "pm.collectionVariables.set(\"prostorId\", prostori[0].id);",
+                  "pm.collectionVariables.set(\"taborId\", prostori.find(p => p.naziv === \"Telovadnica Tabor\").id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori"
+          }
+        },
+        {
+          "name": "Filter po mestu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vsi prostori so v Mariboru\", () => {",
+                  "    const prostori = pm.response.json();",
+                  "    pm.expect(prostori).to.not.be.empty;",
+                  "    prostori.forEach(p => pm.expect(p.mesto).to.equal(\"Maribor\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?mesto=Maribor"
+          }
+        },
+        {
+          "name": "Filter po vrsti in najvišji ceni",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Samo telovadnice do 40 € na uro\", () => {",
+                  "    pm.response.json().forEach(p => {",
+                  "        pm.expect(p.tip).to.equal(\"Telovadnica\");",
+                  "        pm.expect(p.cenaNaUro).to.be.at.most(40);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?tip=Telovadnica&maxCena=40"
+          }
+        },
+        {
+          "name": "Razvrščanje po ceni naraščajoče",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cene so urejene od najnižje do najvišje\", () => {",
+                  "    const cene = pm.response.json().map(p => p.cenaNaUro);",
+                  "    pm.expect(cene).to.eql([...cene].sort((a, b) => a - b));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?razvrsti=1"
+          }
+        },
+        {
+          "name": "Iskanje brez zadetkov (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prazen seznam\", () => pm.expect(pm.response.json()).to.be.an(\"array\").that.has.lengthOf(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?iskanje=neobstojeci-{{$timestamp}}"
+          }
+        },
+        {
+          "name": "Podrobnosti prostora",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaProstora = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"naziv\", \"naslov\", \"mesto\", \"tip\", \"tipOpis\", \"kapaciteta\", \"cenaNaUro\", \"delovniCasOd\", \"delovniCasDo\", \"aktiven\"],",
+                  "    properties: {",
+                  "        id: { type: \"integer\", minimum: 1 },",
+                  "        naziv: { type: \"string\", minLength: 1 },",
+                  "        mesto: { type: \"string\", minLength: 1 },",
+                  "        tip: { type: \"string\" },",
+                  "        kapaciteta: { type: \"integer\", minimum: 1 },",
+                  "        cenaNaUro: { type: \"number\", minimum: 0 },",
+                  "        delovniCasOd: { type: \"string\", pattern: \"^\\\\d{2}:\\\\d{2}:\\\\d{2}$\" },",
+                  "        aktiven: { type: \"boolean\" }",
+                  "    }",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vrne zahtevani prostor\", () => {",
+                  "    pm.expect(pm.response.json().id).to.equal(Number(pm.collectionVariables.get(\"prostorId\")));",
+                  "});",
+                  "pm.test(\"Ustreza shemi prostora\", () => pm.response.to.have.jsonSchema(shemaProstora));",
+                  "pm.test(\"Delovni čas je v obliki HH:mm:ss\", () => {",
+                  "    pm.expect(pm.response.json().delovniCasOd).to.match(/^\\d{2}:\\d{2}:\\d{2}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{prostorId}}"
+          }
+        },
+        {
+          "name": "Neobstoječ prostor (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo o napaki\", () => pm.expect(pm.response.json().title).to.equal(\"Prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/999999"
+          }
+        },
+        {
+          "name": "Neveljaven Id v poti (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404 – Id mora biti število\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/abc"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Prijava in pravice (negativni scenariji)",
+      "description": "Spreminjanje prostorov je dovoljeno samo prijavljenim upravljalcem in administratorjem (US-02, US-03, US-42).",
+      "item": [
+        {
+          "name": "Dodajanje brez prijave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401 – neprijavljen uporabnik\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Brez prijave\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Celje\",\n  \"tip\": \"Fitnes\",\n  \"kapaciteta\": 25,\n  \"cenaNaUro\": 18.5,\n  \"delovniCasOd\": \"07:00:00\",\n  \"delovniCasDo\": \"21:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trenutni uporabnik brez prijave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/jaz"
+          }
+        },
+        {
+          "name": "Prijava z napačnim geslom",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Slovensko sporočilo o napaki\", () => {",
+                  "    pm.expect(pm.response.json().title).to.equal(\"Napačen e-poštni naslov ali geslo.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"NapacnoGeslo1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava z neveljavnim e-poštnim naslovom",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka je pri e-pošti\", () => pm.expect(kljuciNapak).to.include(\"email\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"to-ni-eposta\",\n  \"geslo\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava deaktiviranega uporabnika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Sporočilo o deaktiviranem računu\", () => pm.expect(pm.response.json().title).to.include(\"deaktiviran\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailDeaktiviran}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava navadnega uporabnika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodajanje kot navaden uporabnik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 – uporabnik nima pravic upravljalca\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Uporabnik ne sme dodajati\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Celje\",\n  \"tip\": \"Fitnes\",\n  \"kapaciteta\": 25,\n  \"cenaNaUro\": 18.5,\n  \"delovniCasOd\": \"07:00:00\",\n  \"delovniCasDo\": \"21:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Brisanje kot navaden uporabnik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{prostorId}}"
+          }
+        },
+        {
+          "name": "Odjava navadnega uporabnika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Upravljalec – dodajanje, urejanje, brisanje (POST, PUT, DELETE)",
+      "description": "Celoten življenjski cikel prostora: upravljalec ga doda (US-20), uredi in izbriše (US-21).",
+      "item": [
+        {
+          "name": "Prijava upravljalca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Trenutni uporabnik je upravljalec",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vloga je Upravljalec\", () => {",
+                  "    const jaz = pm.response.json();",
+                  "    pm.expect(jaz.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "    pm.expect(jaz.vloge).to.include(\"Upravljalec\");",
+                  "    pm.expect(jaz.ime).to.be.a(\"string\").and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/jaz"
+          }
+        },
+        {
+          "name": "Dodaj nov prostor",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Edinstven naziv, da se testi ne motijo med seboj.",
+                  "pm.collectionVariables.set(\"nazivProstora\", \"Postman dvorana \" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaProstora = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"naziv\", \"naslov\", \"mesto\", \"tip\", \"tipOpis\", \"kapaciteta\", \"cenaNaUro\", \"delovniCasOd\", \"delovniCasDo\", \"aktiven\"],",
+                  "    properties: {",
+                  "        id: { type: \"integer\", minimum: 1 },",
+                  "        naziv: { type: \"string\", minLength: 1 },",
+                  "        mesto: { type: \"string\", minLength: 1 },",
+                  "        tip: { type: \"string\" },",
+                  "        kapaciteta: { type: \"integer\", minimum: 1 },",
+                  "        cenaNaUro: { type: \"number\", minimum: 0 },",
+                  "        delovniCasOd: { type: \"string\", pattern: \"^\\\\d{2}:\\\\d{2}:\\\\d{2}$\" },",
+                  "        aktiven: { type: \"boolean\" }",
+                  "    }",
+                  "};",
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Glava Location kaže na nov prostor\", () => {",
+                  "    pm.response.to.have.header(\"Location\");",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.match(/\\/api\\/prostori\\/\\d+$/);",
+                  "});",
+                  "const prostor = pm.response.json();",
+                  "pm.test(\"Ustreza shemi prostora\", () => pm.response.to.have.jsonSchema(shemaProstora));",
+                  "pm.test(\"Shranjeni podatki so enaki poslanim\", () => {",
+                  "    pm.expect(prostor.naziv).to.equal(pm.collectionVariables.get(\"nazivProstora\"));",
+                  "    pm.expect(prostor.mesto).to.equal(\"Celje\");",
+                  "    pm.expect(prostor.tip).to.equal(\"Fitnes\");",
+                  "    pm.expect(prostor.cenaNaUro).to.equal(18.5);",
+                  "    pm.expect(prostor.delovniCasOd).to.equal(\"07:00:00\");",
+                  "});",
+                  "pm.test(\"Prostor ima nov Id\", () => pm.expect(prostor.id).to.be.above(0));",
+                  "pm.collectionVariables.set(\"noviProstorId\", prostor.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"{{nazivProstora}}\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Celje\",\n  \"tip\": \"Fitnes\",\n  \"kapaciteta\": 25,\n  \"cenaNaUro\": 18.5,\n  \"delovniCasOd\": \"07:00:00\",\n  \"delovniCasDo\": \"21:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj – manjkajoči obvezni podatki (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napake za naziv, naslov, mesto, vrsto in kapaciteto\", () => {",
+                  "    pm.expect(kljuciNapak).to.include.members([\"naziv\", \"naslov\", \"mesto\", \"tip\", \"kapaciteta\"]);",
+                  "});",
+                  "pm.test(\"Sporočila so v slovenščini\", () => pm.expect(vseNapake).to.include(\"Naziv je obvezen.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"opis\": \"Brez obveznih podatkov\",\n  \"kapaciteta\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj – konec delovnega časa pred začetkom (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri delovnem času\", () => {",
+                  "    pm.expect(vseNapake).to.include(\"Konec delovnega časa mora biti po začetku.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Napačen delovni čas\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Celje\",\n  \"tip\": \"Fitnes\",\n  \"kapaciteta\": 25,\n  \"cenaNaUro\": 18.5,\n  \"delovniCasOd\": \"20:00:00\",\n  \"delovniCasDo\": \"08:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj – neznana vrsta in negativna cena (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Neznana vrsta\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Celje\",\n  \"tip\": \"Raketa\",\n  \"kapaciteta\": 25,\n  \"cenaNaUro\": -10,\n  \"delovniCasOd\": \"07:00:00\",\n  \"delovniCasDo\": \"21:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Nov prostor je javno viden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Naziv je pravilen\", () => {",
+                  "    pm.expect(pm.response.json().naziv).to.equal(pm.collectionVariables.get(\"nazivProstora\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{noviProstorId}}"
+          }
+        },
+        {
+          "name": "Nov prostor je v iskanju",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Iskanje najde natanko nov prostor\", () => {",
+                  "    const prostori = pm.response.json();",
+                  "    pm.expect(prostori).to.have.lengthOf(1);",
+                  "    pm.expect(prostori[0].id).to.equal(Number(pm.collectionVariables.get(\"noviProstorId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?iskanje={{nazivProstora}}"
+          }
+        },
+        {
+          "name": "Uredi prostor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Spremembe so shranjene\", () => {",
+                  "    const prostor = pm.response.json();",
+                  "    pm.expect(prostor.id).to.equal(Number(pm.collectionVariables.get(\"noviProstorId\")));",
+                  "    pm.expect(prostor.naziv).to.equal(pm.collectionVariables.get(\"nazivProstora\") + \" (prenovljena)\");",
+                  "    pm.expect(prostor.mesto).to.equal(\"Maribor\");",
+                  "    pm.expect(prostor.kapaciteta).to.equal(40);",
+                  "    pm.expect(prostor.najdaljseTrajanjeUr).to.equal(3);",
+                  "    pm.expect(prostor.tip).to.be.oneOf([\"Telovadnica\", \"SportnaDvorana\"]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{noviProstorId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"{{nazivProstora}} (prenovljena)\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Maribor\",\n  \"tip\": \"SportnaDvorana\",\n  \"kapaciteta\": 40,\n  \"cenaNaUro\": 25,\n  \"delovniCasOd\": \"07:00:00\",\n  \"delovniCasDo\": \"21:00:00\",\n  \"najdaljseTrajanjeUr\": 3,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Urejanje je trajno shranjeno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Branje vrne nove podatke\", () => {",
+                  "    const prostor = pm.response.json();",
+                  "    pm.expect(prostor.mesto).to.equal(\"Maribor\");",
+                  "    pm.expect(prostor.tipOpis).to.equal(\"Športna dvorana\");",
+                  "    pm.expect(prostor.cenaNaUro).to.equal(25);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{noviProstorId}}"
+          }
+        },
+        {
+          "name": "Uredi – neveljavni podatki (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri kapaciteti\", () => pm.expect(kljuciNapak).to.include(\"kapaciteta\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{noviProstorId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Neveljavna kapaciteta\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Celje\",\n  \"tip\": \"Fitnes\",\n  \"kapaciteta\": -5,\n  \"cenaNaUro\": 18.5,\n  \"delovniCasOd\": \"07:00:00\",\n  \"delovniCasDo\": \"21:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Uredi – neobstoječ prostor (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo o napaki\", () => pm.expect(pm.response.json().title).to.equal(\"Prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/999999",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Ne obstaja\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Celje\",\n  \"tip\": \"Fitnes\",\n  \"kapaciteta\": 25,\n  \"cenaNaUro\": 18.5,\n  \"delovniCasOd\": \"07:00:00\",\n  \"delovniCasDo\": \"21:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Izbriši prostor s prihajajočimi rezervacijami (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Pojasnilo, zakaj brisanje ni mogoče\", () => {",
+                  "    pm.expect(pm.response.json().title).to.include(\"prihajajoče rezervacije\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}"
+          }
+        },
+        {
+          "name": "Izbriši nov prostor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{noviProstorId}}"
+          }
+        },
+        {
+          "name": "Izbrisan prostor ne obstaja več",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{noviProstorId}}"
+          }
+        },
+        {
+          "name": "Ponovno brisanje (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{noviProstorId}}"
+          }
+        },
+        {
+          "name": "Odjava upravljalca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Urejanje samo lastnih prostorov",
+      "description": "Upravljalec ne sme urejati ali brisati prostora, ki ga upravlja nekdo drug (US-21).",
+      "item": [
+        {
+          "name": "Prijava administratorja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailAdmin\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Administrator doda prostor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"adminProstorId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Administratorjeva dvorana {{$randomInt}}\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Celje\",\n  \"tip\": \"Fitnes\",\n  \"kapaciteta\": 25,\n  \"cenaNaUro\": 18.5,\n  \"delovniCasOd\": \"07:00:00\",\n  \"delovniCasDo\": \"21:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Odjava administratorja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Ponovna prijava upravljalca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upravljalec ureja tuj prostor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Sporočilo o tujem prostoru\", () => {",
+                  "    pm.expect(pm.response.json().title).to.equal(\"Ta prostor upravlja drug upravljalec.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{adminProstorId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Prevzem tujega prostora\",\n  \"opis\": \"Prostor, ustvarjen s funkcionalnimi testi Postman.\",\n  \"naslov\": \"Testna ulica 1\",\n  \"mesto\": \"Celje\",\n  \"tip\": \"Fitnes\",\n  \"kapaciteta\": 25,\n  \"cenaNaUro\": 18.5,\n  \"delovniCasOd\": \"07:00:00\",\n  \"delovniCasDo\": \"21:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upravljalec briše tuj prostor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{adminProstorId}}"
+          }
+        },
+        {
+          "name": "Odjava upravljalca po preverjanju",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava administratorja za čiščenje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailAdmin\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Administrator izbriše svoj prostor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{adminProstorId}}"
+          }
+        },
+        {
+          "name": "Končna odjava",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Po odjavi ni več dostopa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/jaz"
+          }
+        }
+      ]
+    }
+  ]
+}

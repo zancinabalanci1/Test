@@ -90,6 +90,9 @@ namespace Test.UnitTests
 
             Assert.IsTrue(DemoPodatki.DodatniUporabniki.Any(u => !u.Aktiven));
 
+            var marko = await uporabniki.FindByEmailAsync("upravljalec@demo.si");
+            Assert.IsTrue(baza.Kontekst.SportniProstori.All(p => p.UpravljalecId == marko!.Id));
+
             var ana = await uporabniki.FindByEmailAsync("uporabnik@demo.si");
             var rezervacije = baza.Kontekst.Rezervacije.ToList();
             Assert.AreEqual(4, rezervacije.Count);

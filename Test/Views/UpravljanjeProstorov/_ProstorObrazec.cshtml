@@ -1,0 +1,76 @@
+@model ProstorPodatki
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+<div class="row g-3">
+    <div class="col-md-8">
+        <label asp-for="Naziv" class="form-label"></label>
+        <input asp-for="Naziv" class="form-control" placeholder="npr. Telovadnica OŠ Tabor" />
+        <span asp-validation-for="Naziv" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Tip" class="form-label"></label>
+        <select asp-for="Tip" asp-items="Html.GetEnumSelectList<TipProstora>()" class="form-select">
+            <option value="">Izberite …</option>
+        </select>
+        <span asp-validation-for="Tip" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Opis" class="form-label"></label>
+        <textarea asp-for="Opis" class="form-control" rows="3" placeholder="Kaj prostor ponuja, oprema, posebnosti …"></textarea>
+        <span asp-validation-for="Opis" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-8">
+        <label asp-for="Naslov" class="form-label"></label>
+        <input asp-for="Naslov" class="form-control" placeholder="Ulica in hišna številka" />
+        <span asp-validation-for="Naslov" class="text-danger small"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Mesto" class="form-label"></label>
+        <input asp-for="Mesto" class="form-control" />
+        <span asp-validation-for="Mesto" class="text-danger small"></span>
+    </div>
+
+    <div class="col-sm-6 col-md-3">
+        <label asp-for="Kapaciteta" class="form-label"></label>
+        <input asp-for="Kapaciteta" class="form-control" min="1" />
+        <span asp-validation-for="Kapaciteta" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label asp-for="CenaNaUro" class="form-label"></label>
+        <input asp-for="CenaNaUro" type="number" step="1" min="0" class="form-control" />
+        <span asp-validation-for="CenaNaUro" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label asp-for="DelovniCasOd" class="form-label"></label>
+        <input asp-for="DelovniCasOd" type="time" class="form-control" />
+        <span asp-validation-for="DelovniCasOd" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 col-md-3">
+        <label asp-for="DelovniCasDo" class="form-label"></label>
+        <input asp-for="DelovniCasDo" type="time" class="form-control" />
+        <span asp-validation-for="DelovniCasDo" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="NajdaljseTrajanjeUr" class="form-label"></label>
+        <input asp-for="NajdaljseTrajanjeUr" class="form-control" min="1" max="12" />
+        <div class="form-text">Koliko ur zaporedoma lahko uporabnik rezervira v enem kosu.</div>
+        <span asp-validation-for="NajdaljseTrajanjeUr" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="SlikaUrl" class="form-label"></label>
+        <input asp-for="SlikaUrl" class="form-control" placeholder="https://…" />
+        <span asp-validation-for="SlikaUrl" class="text-danger small"></span>
+    </div>
+
+    <div class="col-12">
+        <div class="form-check form-switch">
+            <input asp-for="Aktiven" class="form-check-input" role="switch" />
+            <label asp-for="Aktiven" class="form-check-label"></label>
+        </div>
+        <div class="form-text">Neaktiven prostor ostane shranjen, a ga uporabniki ne vidijo v iskanju.</div>
+    </div>
+</div>
