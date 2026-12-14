@@ -35,12 +35,13 @@
 
     <div class="col-sm-6 col-md-3">
         <label asp-for="Kapaciteta" class="form-label"></label>
-        <input asp-for="Kapaciteta" class="form-control" min="1" />
+        <input asp-for="Kapaciteta" class="form-control" />
         <span asp-validation-for="Kapaciteta" class="text-danger small"></span>
     </div>
     <div class="col-sm-6 col-md-3">
         <label asp-for="CenaNaUro" class="form-label"></label>
-        <input asp-for="CenaNaUro" type="number" step="1" min="0" class="form-control" />
+        <input asp-for="CenaNaUro" type="number" step="1" class="form-control"
+               data-msg-step="Cena naj bo v celih evrih." />
         <span asp-validation-for="CenaNaUro" class="text-danger small"></span>
     </div>
     <div class="col-sm-6 col-md-3">
@@ -56,7 +57,7 @@
 
     <div class="col-md-6">
         <label asp-for="NajdaljseTrajanjeUr" class="form-label"></label>
-        <input asp-for="NajdaljseTrajanjeUr" class="form-control" min="1" max="12" />
+        <input asp-for="NajdaljseTrajanjeUr" class="form-control" />
         <div class="form-text">Koliko ur zaporedoma lahko uporabnik rezervira v enem kosu.</div>
         <span asp-validation-for="NajdaljseTrajanjeUr" class="text-danger small"></span>
     </div>
