@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -84,6 +84,18 @@
     },
     {
       "key": "rezervacijaB",
+      "value": ""
+    },
+    {
+      "key": "obvestiloId",
+      "value": ""
+    },
+    {
+      "key": "obvestiloTuje",
+      "value": ""
+    },
+    {
+      "key": "neprebranaPrej",
       "value": ""
     }
   ],
@@ -2325,6 +2337,480 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/rezervacije/moje"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Obvestila in opomniki",
+      "description": "Uporabnik prejme obvestila ob oddaji, potrditvi, zavrnitvi in preklicu rezervacije ter opomnik za potrjeno rezervacijo danes ali jutri; obvestila lahko označi kot prebrana in jih izbriše (US-16).",
+      "item": [
+        {
+          "name": "Prijava Ane za obvestila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Seznam obvestil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaObvestila = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"vrsta\", \"naslov\", \"besedilo\", \"ustvarjeno\", \"prebrano\"],",
+                  "    properties: {",
+                  "        id: { type: \"integer\" },",
+                  "        vrsta: { enum: [\"Oddana\", \"Potrjena\", \"Zavrnjena\", \"Preklicana\", \"Opomnik\"] },",
+                  "        naslov: { type: \"string\" },",
+                  "        besedilo: { type: \"string\" },",
+                  "        ustvarjeno: { type: \"string\" },",
+                  "        prebrano: { type: \"boolean\" },",
+                  "        rezervacijaId: { type: [\"integer\", \"null\"] }",
+                  "    }",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const seznam = pm.response.json();",
+                  "pm.test(\"Vsa obvestila ustrezajo shemi\", () => {",
+                  "    pm.response.to.have.jsonSchema({ type: \"array\", items: shemaObvestila });",
+                  "});",
+                  "const zaRezervacijo = (ime, vrsta) => seznam.find(o => o.rezervacijaId === Number(pm.collectionVariables.get(ime)) && o.vrsta === vrsta);",
+                  "pm.test(\"Obvestila ob oddaji, potrditvi in preklicu rezervacije A\", () => {",
+                  "    [\"Oddana\", \"Potrjena\", \"Preklicana\"].forEach(v => pm.expect(zaRezervacijo(\"rezervacijaA\", v), v).to.not.be.undefined);",
+                  "});",
+                  "pm.test(\"Obvestilo o zavrnitvi vsebuje razlog\", () => {",
+                  "    const z = zaRezervacijo(\"rezervacijaB\", \"Zavrnjena\");",
+                  "    pm.expect(z.naslov).to.equal(\"Rezervacija zavrnjena\");",
+                  "    pm.expect(z.besedilo).to.include(\"Razlog: V tem terminu poteka šolsko tekmovanje.\");",
+                  "});",
+                  "pm.test(\"Opomnik za Anino potrjeno rezervacijo jutri\", () => {",
+                  "    const opomnik = seznam.find(o => o.vrsta === \"Opomnik\");",
+                  "    pm.expect(opomnik).to.not.be.undefined;",
+                  "    pm.expect(opomnik.besedilo).to.match(/^(Danes|Jutri) ob \\d{2}:\\d{2} imate rezervacijo/);",
+                  "});",
+                  "pm.test(\"Neprebrana obvestila so na vrhu\", () => {",
+                  "    const prvoPrebrano = seznam.findIndex(o => o.prebrano);",
+                  "    if (prvoPrebrano >= 0) seznam.slice(prvoPrebrano).forEach(o => pm.expect(o.prebrano).to.be.true);",
+                  "});",
+                  "pm.collectionVariables.set(\"obvestiloId\", zaRezervacijo(\"rezervacijaA\", \"Potrjena\").id);",
+                  "pm.collectionVariables.set(\"obvestiloTuje\", zaRezervacijo(\"rezervacijaB\", \"Zavrnjena\").id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila"
+          }
+        },
+        {
+          "name": "Število neprebranih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const stevilo = pm.response.json().stevilo;",
+                  "pm.test(\"Neprebranih je vsaj 5 (4 dogodki in opomnik)\", () => pm.expect(stevilo).to.be.at.least(5));",
+                  "pm.collectionVariables.set(\"neprebranaPrej\", stevilo);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/neprebrana"
+          }
+        },
+        {
+          "name": "Označi obvestilo kot prebrano",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/{{obvestiloId}}/prebrano"
+          }
+        },
+        {
+          "name": "Neprebranih je eno manj",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Število se je zmanjšalo za 1\", () => {",
+                  "    pm.expect(pm.response.json().stevilo).to.equal(Number(pm.collectionVariables.get(\"neprebranaPrej\")) - 1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/neprebrana"
+          }
+        },
+        {
+          "name": "Prebrano neobstoječe obvestilo (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo\", () => pm.expect(pm.response.json().title).to.equal(\"Obvestilo ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/999999/prebrano"
+          }
+        },
+        {
+          "name": "Označi vsa kot prebrana",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vrne število pravkar prebranih\", () => {",
+                  "    pm.expect(pm.response.json().stevilo).to.equal(Number(pm.collectionVariables.get(\"neprebranaPrej\")) - 1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/prebrana"
+          }
+        },
+        {
+          "name": "Ni več neprebranih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Neprebranih je 0\", () => pm.expect(pm.response.json().stevilo).to.equal(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/neprebrana"
+          }
+        },
+        {
+          "name": "Izbriši obvestilo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/{{obvestiloId}}"
+          }
+        },
+        {
+          "name": "Ponovni izbris (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo\", () => pm.expect(pm.response.json().title).to.equal(\"Obvestilo ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/{{obvestiloId}}"
+          }
+        },
+        {
+          "name": "Seznam po izbrisu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const seznam = pm.response.json();",
+                  "pm.test(\"Izbrisanega obvestila ni več\", () => {",
+                  "    pm.expect(seznam.map(o => o.id)).to.not.include(Number(pm.collectionVariables.get(\"obvestiloId\")));",
+                  "});",
+                  "pm.test(\"Vsa obvestila so prebrana\", () => seznam.forEach(o => pm.expect(o.prebrano).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila"
+          }
+        },
+        {
+          "name": "Odjava Ane po obvestilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava upravljalca – tuja obvestila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upravljalec ne vidi Aninih obvestil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Anino obvestilo ni na seznamu\", () => {",
+                  "    pm.expect(pm.response.json().map(o => o.id)).to.not.include(Number(pm.collectionVariables.get(\"obvestiloTuje\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila"
+          }
+        },
+        {
+          "name": "Tuje obvestilo kot prebrano (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo\", () => pm.expect(pm.response.json().title).to.equal(\"Obvestilo ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/{{obvestiloTuje}}/prebrano"
+          }
+        },
+        {
+          "name": "Izbris tujega obvestila (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo\", () => pm.expect(pm.response.json().title).to.equal(\"Obvestilo ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/{{obvestiloTuje}}"
+          }
+        },
+        {
+          "name": "Odjava upravljalca po obvestilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Obvestila brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila"
+          }
+        },
+        {
+          "name": "Vsa prebrana brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/prebrana"
           }
         }
       ]

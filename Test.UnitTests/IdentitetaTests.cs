@@ -95,7 +95,7 @@ namespace Test.UnitTests
 
             var ana = await uporabniki.FindByEmailAsync("uporabnik@demo.si");
             var rezervacije = baza.Kontekst.Rezervacije.ToList();
-            Assert.AreEqual(4, rezervacije.Count);
+            Assert.AreEqual(5, rezervacije.Count);
             Assert.IsTrue(rezervacije.All(r => r.UporabnikId == ana!.Id));
             Assert.IsTrue(rezervacije.Any(r => r.Status == StatusRezervacije.Preklicana));
             Assert.IsTrue(rezervacije.Any(r => r.Zacetek < cas.GetLocalNow().DateTime));
@@ -115,7 +115,7 @@ namespace Test.UnitTests
 
             Assert.AreEqual(DemoPodatki.Racuni.Length + DemoPodatki.DodatniUporabniki.Length, uporabniki.Users.Count());
             Assert.AreEqual(3, vloge.Roles.Count());
-            Assert.AreEqual(4, baza.Kontekst.Rezervacije.Count());
+            Assert.AreEqual(5, baza.Kontekst.Rezervacije.Count());
         }
 
         [TestMethod]

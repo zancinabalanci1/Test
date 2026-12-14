@@ -107,3 +107,10 @@ body {
 .navbar .nav-link {
     white-space: nowrap;
 }
+
+/* Zvonček z neprebranimi obvestili v meniju (US-16) */
+.zvoncek-znacka {
+    font-size: 0.65rem;
+    vertical-align: top;
+    margin-left: -0.35rem;
+}

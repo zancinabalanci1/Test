@@ -108,7 +108,7 @@ namespace Test.Services
 
             rezervacija!.Status = StatusRezervacije.Potrjena;
             rezervacija.RazlogZavrnitve = null;
-            return await ShraniAsync(rezervacija, "potrjena");
+            return await ShraniAsync(rezervacija, VrstaObvestila.Potrjena, "potrjena");
         }
 
         public async Task<RezultatOdlocitve> ZavrniAsync(int id, string? razlog, Izvajalec kdo)
@@ -129,7 +129,7 @@ namespace Test.Services
             // Zavrnjena rezervacija ni več aktivna, zato je termin spet prost.
             rezervacija!.Status = StatusRezervacije.Zavrnjena;
             rezervacija.RazlogZavrnitve = razlog;
-            return await ShraniAsync(rezervacija, "zavrnjena");
+            return await ShraniAsync(rezervacija, VrstaObvestila.Zavrnjena, "zavrnjena");
         }
 
         /// <summary>
@@ -167,12 +167,14 @@ namespace Test.Services
             return (rezervacija, null);
         }
 
-        private async Task<RezultatOdlocitve> ShraniAsync(Rezervacija rezervacija, string odlocitev)
+        private async Task<RezultatOdlocitve> ShraniAsync(Rezervacija rezervacija, VrstaObvestila vrsta, string odlocitev)
         {
             rezervacija.Obdelano = _cas.GetUtcNow().UtcDateTime;
 
-            // Uporabnik bo ob naslednjem ogledu svojih rezervacij videl obvestilo o odločitvi.
+            // Uporabnik bo ob naslednjem ogledu svojih rezervacij videl obvestilo o odločitvi,
+            // obvestilo pa dobi tudi med svoja obvestila (US-16).
             rezervacija.ObvestiloPrebrano = false;
+            _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, vrsta, Zdaj));
             await _db.SaveChangesAsync();
 
             var termin = rezervacija.Zacetek.ToString("d. M. yyyy HH:mm", CultureInfo.InvariantCulture);

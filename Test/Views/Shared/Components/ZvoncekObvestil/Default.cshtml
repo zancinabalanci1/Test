@@ -1,0 +1,10 @@
+@model int
+<a class="nav-link position-relative" asp-controller="Obvestila" asp-action="Index"
+   title="@(Model == 0 ? "Obvestila" : $"Obvestila – neprebrana: {Model}")">
+    <i class="bi @(Model == 0 ? "bi-bell" : "bi-bell-fill")"></i>
+    <span class="d-xl-none">Obvestila</span>
+    @if (Model > 0)
+    {
+        <span class="badge rounded-pill text-bg-danger zvoncek-znacka">@(Model > 9 ? "9+" : Model.ToString())</span>
+    }
+</a>

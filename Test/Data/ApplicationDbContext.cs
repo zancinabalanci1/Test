@@ -19,6 +19,8 @@ namespace Test.Data
 
         public DbSet<Rezervacija> Rezervacije => Set<Rezervacija>();
 
+        public DbSet<Obvestilo> Obvestila => Set<Obvestilo>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -38,6 +40,17 @@ namespace Test.Data
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(r => new { r.SportniProstorId, r.Zacetek });
+            });
+
+            builder.Entity<Obvestilo>(entity =>
+            {
+                // Obvestilo ostane, tudi če rezervacijo (npr. skupaj s prostorom) izbrišemo (US-16).
+                entity.HasOne(o => o.Rezervacija)
+                    .WithMany()
+                    .HasForeignKey(o => o.RezervacijaId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                entity.HasIndex(o => new { o.UporabnikId, o.Prebrano });
             });
         }
     }

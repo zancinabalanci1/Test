@@ -136,13 +136,17 @@ namespace Test.Services
                 Zacetek = zacetek,
                 Konec = konec,
                 Status = StatusRezervacije.NeObdelana,
-                Ustvarjeno = _cas.GetUtcNow().UtcDateTime
+                Ustvarjeno = _cas.GetUtcNow().UtcDateTime,
+                SportniProstor = prostor
             };
 
             _db.Rezervacije.Add(rezervacija);
             await _db.SaveChangesAsync();
 
-            rezervacija.SportniProstor = prostor;
+            // US-16: obvestilo o oddaji – šele po shranjevanju, ko ima rezervacija številko.
+            _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, VrstaObvestila.Oddana, Zdaj));
+            await _db.SaveChangesAsync();
+
             return RezultatRezervacije.Uspesno(rezervacija);
         }
 
@@ -209,6 +213,7 @@ namespace Test.Services
             }
 
             rezervacija.Status = StatusRezervacije.Preklicana;
+            _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, VrstaObvestila.Preklicana, Zdaj));
             await _db.SaveChangesAsync();
 
             return RezultatRezervacije.Uspesno(rezervacija);

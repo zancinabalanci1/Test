@@ -124,7 +124,9 @@ namespace Test.Data
                 Rezervacija(prostori[0], 2, 2, StatusRezervacije.Potrjena),
                 Rezervacija(prostori[^1], 5, 1, StatusRezervacije.NeObdelana),
                 Rezervacija(prostori[0], -3, 1, StatusRezervacije.Potrjena),
-                Rezervacija(prostori[^1], 1, 1, StatusRezervacije.Preklicana));
+                Rezervacija(prostori[^1], 1, 1, StatusRezervacije.Preklicana),
+                // Potrjena rezervacija za jutri – ob prijavi Ana dobi opomnik (US-16).
+                Rezervacija(prostori[0], 1, 1, StatusRezervacije.Potrjena));
             await db.SaveChangesAsync();
         }
     }

@@ -1,0 +1,75 @@
+@model IReadOnlyList<Test.Models.Obvestilo>
+@using System.Globalization
+@using Test.Models
+@{
+    ViewData["Title"] = "Obvestila";
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+    var neprebrana = Model.Count(o => !o.Prebrano);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-bell"></i> Obvestila</h1>
+        <p class="text-muted mb-0">Obvestila o vaših rezervacijah in opomniki za termine, ki se začnejo danes ali jutri.</p>
+    </div>
+    @if (neprebrana > 0)
+    {
+        <form asp-action="VsaPrebrana" method="post">
+            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-check2-all"></i> Označi vse kot prebrano</button>
+        </form>
+    }
+</div>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-bell-slash fs-1 d-block mb-2"></i>
+            Nimate obvestil. Ko oddate rezervacijo ali ko upravljalec o njej odloči, boste o tem obveščeni tukaj.
+        </div>
+    </div>
+}
+else
+{
+    <div class="list-group shadow-sm">
+        @foreach (var o in Model)
+        {
+            <div class="list-group-item d-flex gap-3 align-items-start @(o.Prebrano ? "" : "list-group-item-light border-start border-4 border-primary")">
+                <i class="bi @o.Vrsta.Ikona() @o.Vrsta.Barva() fs-4"></i>
+                <div class="flex-grow-1">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <span class="@(o.Prebrano ? "" : "fw-semibold")">
+                            @o.Naslov
+                            @if (!o.Prebrano)
+                            {
+                                <span class="badge text-bg-primary ms-1">Novo</span>
+                            }
+                        </span>
+                        <small class="text-muted">@o.Ustvarjeno.ToString("d. M. yyyy HH:mm", CultureInfo.InvariantCulture)</small>
+                    </div>
+                    <div class="mb-1">@o.Besedilo</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (o.RezervacijaId is not null)
+                        {
+                            <a asp-controller="Rezervacije" asp-action="MojeRezervacije" class="btn btn-sm btn-link px-0">Moje rezervacije</a>
+                        }
+                        @if (!o.Prebrano)
+                        {
+                            <form asp-action="Prebrano" asp-route-id="@o.Id" method="post">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-check2"></i> Označi kot prebrano</button>
+                            </form>
+                        }
+                        <form asp-action="Izbrisi" asp-route-id="@o.Id" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Izbriši obvestilo"><i class="bi bi-trash"></i> Izbriši</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
