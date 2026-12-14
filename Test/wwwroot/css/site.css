@@ -102,3 +102,8 @@ body {
 .avatar.neaktiven {
     background: #6c757d;
 }
+
+/* Meni ostane v eni vrstici tudi pri upravljalcu z več povezavami */
+.navbar .nav-link {
+    white-space: nowrap;
+}

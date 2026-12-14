@@ -38,6 +38,9 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="UpravljanjeProstorov" asp-action="Index"><i class="bi bi-buildings"></i> Moji prostori</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="UpravljanjeRezervacij" asp-action="Index"><i class="bi bi-inboxes"></i> Potrjevanje</a>
+                            </li>
                         }
                         @if (User.IsInRole(Test.Models.Vloge.Administrator))
                         {

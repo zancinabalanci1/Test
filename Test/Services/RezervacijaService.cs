@@ -113,7 +113,7 @@ namespace Test.Services
                 .FirstOrDefaultAsync(p => p.Id == prostorId && p.Aktiven);
             if (prostor is null)
             {
-                return RezultatRezervacije.Neuspesno("Izbrani športni prostor ne obstaja.");
+                return RezultatRezervacije.Neuspesno(NeobstojecProstor);
             }
 
             // Strežniško preverjanje termina – ne zanašamo se na to, kar je prikazano v brskalniku (US-18).
@@ -167,10 +167,20 @@ namespace Test.Services
             var zdaj = Zdaj;
             var prihajajoce = rezervacije.Where(r => JePrihajajoca(r, zdaj)).ToList();
 
+            // US-24: nove odločitve upravljalca pokažemo enkrat, nato jih označimo kot prebrane.
+            var obvestila = rezervacije.Where(r => !r.ObvestiloPrebrano).OrderByDescending(r => r.Obdelano).ToList();
+            if (obvestila.Count > 0)
+            {
+                await _db.Rezervacije
+                    .Where(r => r.UporabnikId == uporabnikId && !r.ObvestiloPrebrano)
+                    .ExecuteUpdateAsync(n => n.SetProperty(r => r.ObvestiloPrebrano, true));
+            }
+
             return new MojeRezervacijeViewModel
             {
                 Prihajajoce = prihajajoce.OrderBy(r => r.Zacetek).ToList(),
-                Zakljucene = rezervacije.Except(prihajajoce).OrderByDescending(r => r.Zacetek).ToList()
+                Zakljucene = rezervacije.Except(prihajajoce).OrderByDescending(r => r.Zacetek).ToList(),
+                Obvestila = obvestila
             };
         }
 
@@ -185,7 +195,7 @@ namespace Test.Services
             // Tuje rezervacije obravnavamo enako kot neobstoječe – uporabnik ne izve, da obstajajo.
             if (rezervacija is null || rezervacija.UporabnikId != uporabnikId)
             {
-                return RezultatRezervacije.Neuspesno("Rezervacija ne obstaja.");
+                return RezultatRezervacije.Neuspesno(NeobstojecaRezervacija);
             }
 
             if (!AktivniStatusi.Contains(rezervacija.Status))
@@ -203,6 +213,10 @@ namespace Test.Services
 
             return RezultatRezervacije.Uspesno(rezervacija);
         }
+
+        public const string NeobstojecProstor = "Izbrani športni prostor ne obstaja.";
+
+        public const string NeobstojecaRezervacija = "Rezervacija ne obstaja.";
 
         public const string ZasedenTermin =
             "Izbrani termin (ali del njega) je že zaseden. Izberite drug termin ali krajše trajanje.";

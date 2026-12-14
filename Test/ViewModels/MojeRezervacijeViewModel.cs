@@ -18,6 +18,11 @@ namespace Test.ViewModels
         /// </summary>
         public IReadOnlyList<Rezervacija> Zakljucene { get; init; } = [];
 
+        /// <summary>
+        /// Odločitve upravljalca (potrditve in zavrnitve), ki jih uporabnik še ni videl (US-24).
+        /// </summary>
+        public IReadOnlyList<Rezervacija> Obvestila { get; init; } = [];
+
         public bool NimaRezervacij => Prihajajoce.Count == 0 && Zakljucene.Count == 0;
     }
 }

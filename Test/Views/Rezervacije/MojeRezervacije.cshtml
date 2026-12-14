@@ -32,6 +32,23 @@
     <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
 }
 
+@* ---------- Obvestila o odločitvah upravljalca (US-10, US-24) ---------- *@
+@foreach (var o in Model.Obvestila)
+{
+    var potrjena = o.Status == StatusRezervacije.Potrjena;
+    <div class="alert @(potrjena ? "alert-success" : "alert-warning") d-flex gap-2" role="status">
+        <i class="bi bi-bell-fill"></i>
+        <div>
+            Upravljalec je <strong>@(potrjena ? "potrdil" : "zavrnil")</strong> vašo rezervacijo #@o.Id –
+            @o.SportniProstor?.Naziv, @Termin(o).
+            @if (!string.IsNullOrEmpty(o.RazlogZavrnitve))
+            {
+                <div class="small mt-1">Razlog: @o.RazlogZavrnitve</div>
+            }
+        </div>
+    </div>
+}
+
 @if (Model.NimaRezervacij)
 {
     <div class="card border-0 shadow-sm">
@@ -115,7 +132,13 @@ else
                             <tr>
                                 <td>@r.SportniProstor?.Naziv</td>
                                 <td>@Termin(r)</td>
-                                <td><span class="badge @r.Status.BarvaZnacke()">@r.Status.Opis()</span></td>
+                                <td>
+                                    <span class="badge @r.Status.BarvaZnacke()">@r.Status.Opis()</span>
+                                    @if (!string.IsNullOrEmpty(r.RazlogZavrnitve))
+                                    {
+                                        <div class="small mt-1">Razlog: @r.RazlogZavrnitve</div>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>

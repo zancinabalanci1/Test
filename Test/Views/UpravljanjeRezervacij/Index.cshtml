@@ -1,0 +1,134 @@
+@model RezervacijeZaUpravljalcaViewModel
+@using System.Globalization
+@using Test.Services
+@{
+    ViewData["Title"] = "Rezervacije prostorov";
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+    var napaka = TempData[Test.Controllers.UporabnikiController.KljucNapake] as string;
+    var vse = !Model.SamoCakajoce;
+}
+
+@functions {
+    private static string Termin(RezervacijaZaUpravljalca r) =>
+        r.Zacetek.ToString("d. M. yyyy", CultureInfo.InvariantCulture) + ", " +
+        r.Zacetek.ToString("HH:mm", CultureInfo.InvariantCulture) + " – " +
+        r.Konec.ToString("HH:mm", CultureInfo.InvariantCulture);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-inboxes"></i> Rezervacije prostorov</h1>
+        <p class="text-muted mb-0">Rezervacije vaših prostorov. Čakajoče potrdite ali zavrnite – uporabnik bo o odločitvi obveščen.</p>
+    </div>
+    <div class="btn-group" role="group" aria-label="Prikaz rezervacij">
+        <a asp-action="Index" class="btn @(vse ? "btn-outline-primary" : "btn-primary")">Čakajoče</a>
+        <a asp-action="Index" asp-route-vse="true" class="btn @(vse ? "btn-primary" : "btn-outline-primary")">Vse prihajajoče</a>
+    </div>
+</div>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+@if (!string.IsNullOrEmpty(napaka))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+
+@if (Model.Rezervacije.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-inbox fs-1 text-muted"></i>
+            <p class="mt-2 mb-0">
+                @(vse ? "Za vaše prostore ni prihajajočih rezervacij." : "Ni rezervacij, ki bi čakale na vašo odločitev.")
+            </p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Prostor</th>
+                        <th>Uporabnik</th>
+                        <th>Termin</th>
+                        <th class="text-end">Cena</th>
+                        <th>Status</th>
+                        <th class="text-end">Odločitev</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rezervacije)
+                    {
+                        <tr>
+                            <td class="text-muted small">@r.Id</td>
+                            <td class="fw-semibold">@r.Prostor</td>
+                            <td>
+                                <div>@r.Uporabnik</div>
+                                <div class="small text-muted">@r.Email</div>
+                            </td>
+                            <td class="small">@Termin(r)</td>
+                            <td class="text-end">@r.Cena.ToString("0.##", CultureInfo.InvariantCulture) €</td>
+                            <td>
+                                <span class="badge @r.Status.BarvaZnacke()">@r.StatusOpis</span>
+                                @if (!string.IsNullOrEmpty(r.RazlogZavrnitve))
+                                {
+                                    <div class="small text-muted mt-1">@r.RazlogZavrnitve</div>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (r.Status == Test.Models.StatusRezervacije.NeObdelana)
+                                {
+                                    <form asp-action="Potrdi" asp-route-id="@r.Id" asp-route-vse="@vse" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-check-lg"></i> Potrdi</button>
+                                    </form>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal"
+                                            data-bs-target="#zavrni-@r.Id">
+                                        <i class="bi bi-x-lg"></i> Zavrni
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @foreach (var r in Model.Rezervacije.Where(r => r.Status == Test.Models.StatusRezervacije.NeObdelana))
+    {
+        <div class="modal fade" id="zavrni-@r.Id" tabindex="-1" aria-labelledby="naslov-zavrni-@r.Id" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form asp-action="Zavrni" asp-route-id="@r.Id" asp-route-vse="@vse" method="post" class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5" id="naslov-zavrni-@r.Id">Zavrnitev rezervacije #@r.Id</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zapri"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>
+                            Zavrnili boste rezervacijo uporabnika <strong>@r.Uporabnik</strong>
+                            za <strong>@r.Prostor</strong> (@Termin(r)). Termin bo spet prost.
+                        </p>
+                        <label for="razlog-@r.Id" class="form-label">Razlog (neobvezno, uporabnik ga bo videl)</label>
+                        <textarea id="razlog-@r.Id" name="razlog" class="form-control" rows="3"
+                                  maxlength="@UpravljanjeRezervacijService.NajdaljsiRazlog"
+                                  placeholder="npr. V tem terminu poteka šolsko tekmovanje."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Prekliči</button>
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg"></i> Zavrni rezervacijo</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}
