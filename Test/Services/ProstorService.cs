@@ -11,11 +11,20 @@ namespace Test.Services
         private static readonly StringComparer PrimerjavaImen = StringComparer.InvariantCultureIgnoreCase;
 
         private readonly ApplicationDbContext _db;
+        private readonly TimeProvider _cas;
 
         public ProstorService(ApplicationDbContext db)
+            : this(db, TimeProvider.System)
+        {
+        }
+
+        public ProstorService(ApplicationDbContext db, TimeProvider cas)
         {
             _db = db;
+            _cas = cas;
         }
+
+        private DateTime Zdaj => _cas.GetLocalNow().DateTime;
 
         public async Task<IReadOnlyList<SportniProstor>> IsciAsync(IskanjeProstorov iskanje)
         {
@@ -50,6 +59,18 @@ namespace Test.Services
 
             IEnumerable<SportniProstor> rezultat = await poizvedba.ToListAsync();
 
+            // US-07: filter po razpoložljivosti – prostor mora imeti na izbrani dan (in uro) prost termin.
+            if (iskanje.ProstDne.HasValue || iskanje.ProstOb.HasValue)
+            {
+                var zdaj = Zdaj;
+                var dan = iskanje.ProstDne ?? DateOnly.FromDateTime(zdaj);
+                var kandidati = rezultat.ToList();
+                var zasedeno = await AktivneRezervacijeAsync(kandidati.Select(p => p.Id).ToList(), dan, dan.AddDays(1));
+
+                rezultat = kandidati.Where(p => ProstiTermini(p, dan, zasedeno, zdaj)
+                    .Any(t => iskanje.ProstOb is null || t.Hour == iskanje.ProstOb));
+            }
+
             // 2. Iskanje po besedilu (naziv / naslov / mesto) – neobčutljivo na velike črke in šumnike.
             if (!string.IsNullOrWhiteSpace(iskanje.Iskanje))
             {
@@ -78,6 +99,49 @@ namespace Test.Services
                 .AsNoTracking()
                 .FirstOrDefaultAsync(p => p.Id == id && p.Aktiven);
         }
+
+        public async Task<RazpolozljivostProstora> PridobiRazpolozljivostAsync(SportniProstor prostor)
+        {
+            ArgumentNullException.ThrowIfNull(prostor);
+
+            var zdaj = Zdaj;
+            var danes = DateOnly.FromDateTime(zdaj);
+            var zasedeno = await AktivneRezervacijeAsync([prostor.Id], danes, danes.AddDays(RazpolozljivostProstora.DniVnaprej));
+
+            var prostiDanes = ProstiTermini(prostor, danes, zasedeno, zdaj).Count();
+            var prvi = Enumerable.Range(0, RazpolozljivostProstora.DniVnaprej)
+                .SelectMany(i => ProstiTermini(prostor, danes.AddDays(i), zasedeno, zdaj))
+                .Select(t => (DateTime?)t)
+                .FirstOrDefault();
+
+            return new RazpolozljivostProstora(prostiDanes, prvi);
+        }
+
+        /// <summary>
+        /// Aktivne rezervacije izbranih prostorov, ki zasedajo del obdobja [od, do).
+        /// </summary>
+        private Task<List<Rezervacija>> AktivneRezervacijeAsync(List<int> prostorIdji, DateOnly od, DateOnly doo)
+        {
+            var zacetek = od.ToDateTime(TimeOnly.MinValue);
+            var konec = doo.ToDateTime(TimeOnly.MinValue);
+            return _db.Rezervacije
+                .AsNoTracking()
+                .Where(r => prostorIdji.Contains(r.SportniProstorId)
+                    && RezervacijaService.AktivniStatusi.Contains(r.Status)
+                    && r.Zacetek < konec
+                    && r.Konec > zacetek)
+                .ToListAsync();
+        }
+
+        /// <summary>
+        /// Začetki prostih enournih terminov prostora na dan, ki se še niso začeli.
+        /// </summary>
+        private static IEnumerable<DateTime> ProstiTermini(
+            SportniProstor prostor, DateOnly dan, List<Rezervacija> zasedeno, DateTime zdaj) =>
+            RezervacijaService.TerminiDneva(prostor, dan)
+                .Where(t => t.Zacetek > zdaj)
+                .Where(t => !zasedeno.Any(r => r.SportniProstorId == prostor.Id && r.Zacetek < t.Konec && r.Konec > t.Zacetek))
+                .Select(t => t.Zacetek);
 
         public async Task<IReadOnlyList<string>> PridobiMestaAsync()
         {

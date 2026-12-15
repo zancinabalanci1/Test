@@ -21,6 +21,8 @@ namespace Test.Data
 
         public DbSet<Obvestilo> Obvestila => Set<Obvestilo>();
 
+        public DbSet<SlikaProstora> SlikeProstorov => Set<SlikaProstora>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -51,6 +53,15 @@ namespace Test.Data
                     .OnDelete(DeleteBehavior.SetNull);
 
                 entity.HasIndex(o => new { o.UporabnikId, o.Prebrano });
+            });
+
+            builder.Entity<SlikaProstora>(entity =>
+            {
+                // Fotografije izbrišemo skupaj s prostorom (US-08).
+                entity.HasOne(s => s.SportniProstor)
+                    .WithMany()
+                    .HasForeignKey(s => s.SportniProstorId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }

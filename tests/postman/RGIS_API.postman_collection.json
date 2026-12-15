@@ -71,6 +71,10 @@
       "value": ""
     },
     {
+      "key": "danA",
+      "value": ""
+    },
+    {
       "key": "terminB",
       "value": ""
     },
@@ -1662,6 +1666,110 @@
                 }
               }
             }
+          }
+        },
+        {
+          "name": "Filter razpoložljivosti – zasedena ura",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"danA\", pm.collectionVariables.get(\"terminA\").slice(0, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const idji = pm.response.json().map(p => p.id);",
+                  "pm.test(\"Dvorane Lent ni med prostimi, ker je ob 10:00 rezervirana\", () => {",
+                  "    pm.expect(idji).to.not.include(Number(pm.collectionVariables.get(\"lentId\")));",
+                  "});",
+                  "pm.test(\"Drugi prostori so lahko prosti\", () => pm.expect(idji).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?prostDne={{danA}}&prostOb=10"
+          }
+        },
+        {
+          "name": "Filter razpoložljivosti – prosta ura",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dvorana Lent je ob 13:00 prosta\", () => {",
+                  "    pm.expect(pm.response.json().map(p => p.id)).to.include(Number(pm.collectionVariables.get(\"lentId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?prostDne={{danA}}&prostOb=13"
+          }
+        },
+        {
+          "name": "Filter razpoložljivosti v preteklosti",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"V preteklosti ni prostih terminov\", () => pm.expect(pm.response.json()).to.be.an(\"array\").that.is.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?prostDne=2020-01-15"
+          }
+        },
+        {
+          "name": "Filter z neveljavno uro (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka za uro\", () => pm.expect(kljuciNapak).to.include(\"prostob\"));",
+                  "pm.test(\"Sporočilo v slovenščini\", () => pm.expect(vseNapake).to.include(\"Ura mora biti med 0 in 23.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?prostOb=25"
           }
         },
         {

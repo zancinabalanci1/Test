@@ -42,6 +42,22 @@ body {
     object-fit: cover;
 }
 
+/* Fotografije prostorov (US-08) */
+.prostor-glava-slika {
+    height: 110px;
+    object-fit: cover;
+}
+
+.prostor-galerija .carousel-item img {
+    height: 340px;
+    object-fit: cover;
+}
+
+.slika-predogled {
+    height: 150px;
+    object-fit: cover;
+}
+
 .navbar .btn-link.nav-link {
     border: 0;
 }

@@ -13,7 +13,7 @@ namespace Test.Services
         public static readonly TimeSpan DolzinaTermina = TimeSpan.FromHours(1);
 
         // Rezervacije s temi statusi zasedajo termin. Zavrnjene in preklicane ga sprostijo.
-        private static readonly StatusRezervacije[] AktivniStatusi =
+        internal static readonly StatusRezervacije[] AktivniStatusi =
             [StatusRezervacije.NeObdelana, StatusRezervacije.Potrjena];
 
         private readonly ApplicationDbContext _db;
@@ -287,7 +287,7 @@ namespace Test.Services
         /// <summary>
         /// Vsi enourni termini dneva znotraj delovnega časa prostora.
         /// </summary>
-        private static IEnumerable<(DateTime Zacetek, DateTime Konec)> TerminiDneva(SportniProstor prostor, DateOnly datum)
+        internal static IEnumerable<(DateTime Zacetek, DateTime Konec)> TerminiDneva(SportniProstor prostor, DateOnly datum)
         {
             var zacetek = datum.ToDateTime(prostor.DelovniCasOd);
             var konecDneva = datum.ToDateTime(prostor.DelovniCasDo);

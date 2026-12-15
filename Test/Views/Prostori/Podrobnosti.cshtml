@@ -1,65 +1,133 @@
-@model SportniProstor
+@model PodrobnostiProstoraViewModel
+@using System.Globalization
 @{
-    ViewData["Title"] = Model.Naziv;
+    var prostor = Model.Prostor;
+    var razpolozljivost = Model.Razpolozljivost;
+    var sl = CultureInfo.InvariantCulture;
+    ViewData["Title"] = prostor.Naziv;
 }
 
 <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
         <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Domov</a></li>
         <li class="breadcrumb-item"><a asp-action="Index">Športni prostori</a></li>
-        <li class="breadcrumb-item active" aria-current="page">@Model.Naziv</li>
+        <li class="breadcrumb-item active" aria-current="page">@prostor.Naziv</li>
     </ol>
 </nav>
 
 <div class="row g-4">
     <div class="col-lg-8">
-        <div class="card border-0 shadow-sm">
-            @if (!string.IsNullOrEmpty(Model.SlikaUrl))
+        <div class="card border-0 shadow-sm overflow-hidden">
+            @* ---------- Fotografije (US-08) ---------- *@
+            @if (Model.Slike.Count > 0)
             {
-                <img src="@Model.SlikaUrl" class="card-img-top prostor-slika" alt="@Model.Naziv" />
+                <div id="galerija" class="carousel slide prostor-galerija" data-bs-ride="false">
+                    @if (Model.Slike.Count > 1)
+                    {
+                        <div class="carousel-indicators">
+                            @for (var i = 0; i < Model.Slike.Count; i++)
+                            {
+                                <button type="button" data-bs-target="#galerija" data-bs-slide-to="@i"
+                                        class="@(i == 0 ? "active" : "")" aria-current="@(i == 0 ? "true" : "false")"
+                                        aria-label="Fotografija @(i + 1)"></button>
+                            }
+                        </div>
+                    }
+                    <div class="carousel-inner">
+                        @for (var i = 0; i < Model.Slike.Count; i++)
+                        {
+                            <div class="carousel-item @(i == 0 ? "active" : "")">
+                                <img src="@Url.Action("Slika", new { id = Model.Slike[i] })" class="d-block w-100"
+                                     alt="@prostor.Naziv – fotografija @(i + 1) od @Model.Slike.Count" />
+                            </div>
+                        }
+                    </div>
+                    @if (Model.Slike.Count > 1)
+                    {
+                        <button class="carousel-control-prev" type="button" data-bs-target="#galerija" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Prejšnja</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#galerija" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Naslednja</span>
+                        </button>
+                    }
+                </div>
+            }
+            else if (!string.IsNullOrEmpty(prostor.SlikaUrl))
+            {
+                <img src="@prostor.SlikaUrl" class="card-img-top prostor-slika" alt="@prostor.Naziv" />
             }
             else
             {
-                <div class="prostor-glava prostor-glava-velika d-flex align-items-center justify-content-center rounded-top">
-                    <i class="bi @Model.Tip.Ikona()"></i>
+                <div class="prostor-glava prostor-glava-velika d-flex flex-column align-items-center justify-content-center">
+                    <i class="bi @prostor.Tip.Ikona()"></i>
+                    <span class="fs-6 text-muted">Upravljalec še ni dodal fotografij.</span>
                 </div>
             }
             <div class="card-body">
-                <span class="badge text-bg-primary mb-2">@Model.Tip.PrikaznoIme()</span>
-                <h1 class="h3">@Model.Naziv</h1>
+                <span class="badge text-bg-primary mb-2">@prostor.Tip.PrikaznoIme()</span>
+                <h1 class="h3">@prostor.Naziv</h1>
                 <p class="text-muted">
-                    <i class="bi bi-geo-alt"></i> @Model.Naslov, @Model.Mesto
+                    <i class="bi bi-geo-alt"></i> @prostor.Naslov, @prostor.Mesto
                 </p>
 
                 <h2 class="h5 mt-4">Opis</h2>
-                <p>@(string.IsNullOrWhiteSpace(Model.Opis) ? "Upravljalec še ni dodal opisa." : Model.Opis)</p>
+                <p>@(string.IsNullOrWhiteSpace(prostor.Opis) ? "Upravljalec še ni dodal opisa." : prostor.Opis)</p>
             </div>
         </div>
     </div>
 
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm">
+        <div class="card border-0 shadow-sm mb-3">
             <div class="card-body">
                 <h2 class="h5">Osnovni podatki</h2>
                 <dl class="row mb-0">
                     <dt class="col-6">Cena</dt>
-                    <dd class="col-6">@Model.CenaNaUro.ToString("0.##") € / uro</dd>
+                    <dd class="col-6">@prostor.CenaNaUro.ToString("0.##") € / uro</dd>
+
+                    <dt class="col-6">Vrsta</dt>
+                    <dd class="col-6">@prostor.Tip.PrikaznoIme()</dd>
 
                     <dt class="col-6">Kapaciteta</dt>
-                    <dd class="col-6">do @Model.Kapaciteta oseb</dd>
+                    <dd class="col-6">do @prostor.Kapaciteta oseb</dd>
 
                     <dt class="col-6">Delovni čas</dt>
-                    <dd class="col-6">@Model.DelovniCasOpis</dd>
+                    <dd class="col-6">@prostor.DelovniCasOpis</dd>
 
                     <dt class="col-6">Najdaljša rezervacija</dt>
-                    <dd class="col-6">@SlovenskaBesedila.Ure(Model.NajdaljseTrajanjeUr)</dd>
+                    <dd class="col-6">@SlovenskaBesedila.Ure(prostor.NajdaljseTrajanjeUr)</dd>
 
-                    <dt class="col-6">Mesto</dt>
-                    <dd class="col-6">@Model.Mesto</dd>
+                    <dt class="col-6">Lokacija</dt>
+                    <dd class="col-6">@prostor.Naslov, @prostor.Mesto</dd>
                 </dl>
             </div>
+        </div>
+
+        @* ---------- Razpoložljivost (US-08) ---------- *@
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-calendar-check"></i> Razpoložljivost</h2>
+                <p class="mb-1">
+                    Danes prostih terminov: <strong>@razpolozljivost.ProstihDanes</strong>
+                </p>
+                @if (razpolozljivost.PrviProstTermin is DateTime prvi)
+                {
+                    <p class="mb-0 text-success">
+                        Prvi prost termin:
+                        <strong>@prvi.ToString("d. M. yyyy", sl) ob @prvi.ToString("HH:mm", sl)</strong>
+                    </p>
+                }
+                else
+                {
+                    <p class="mb-0 text-danger">
+                        V naslednjih @RazpolozljivostProstora.DniVnaprej dneh ni prostih terminov.
+                    </p>
+                }
+            </div>
             <div class="card-footer bg-white border-0 d-grid gap-2">
-                <a class="btn btn-primary" asp-controller="Rezervacije" asp-action="Koledar" asp-route-id="@Model.Id">
+                <a class="btn btn-primary" asp-controller="Rezervacije" asp-action="Koledar" asp-route-id="@prostor.Id">
                     <i class="bi bi-calendar-plus"></i> Preveri razpoložljivost in rezerviraj
                 </a>
                 <a asp-action="Index" class="btn btn-outline-secondary">

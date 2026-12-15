@@ -1,0 +1,93 @@
+@model SlikeProstoraViewModel
+@{
+    ViewData["Title"] = "Fotografije – " + Model.Prostor.Naziv;
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+    var napaka = TempData[Test.Controllers.UporabnikiController.KljucNapake] as string;
+    var polno = Model.Slike.Count >= SlikeProstorovService.NajvecSlik;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="UpravljanjeProstorov" asp-action="Index">Moji prostori</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Fotografije – @Model.Prostor.Naziv</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-images"></i> Fotografije prostora</h1>
+        <p class="text-muted mb-0">
+            @Model.Prostor.Naziv – fotografije vidijo uporabniki na seznamu prostorov (prva je naslovna) in v podrobnostih.
+        </p>
+    </div>
+    <a asp-controller="Prostori" asp-action="Podrobnosti" asp-route-id="@Model.Prostor.Id" class="btn btn-outline-primary">
+        <i class="bi bi-eye"></i> Poglej kot uporabnik
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+@if (!string.IsNullOrEmpty(napaka))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-action="Dodaj" asp-route-id="@Model.Prostor.Id" method="post" enctype="multipart/form-data"
+              class="row g-2 align-items-end">
+            <div class="col-md-8">
+                <label for="datoteka" class="form-label fw-semibold">Dodaj fotografijo</label>
+                <input id="datoteka" name="datoteka" type="file" class="form-control" required disabled="@polno"
+                       accept="image/jpeg,image/png,image/gif,image/webp" />
+                <div class="form-text">
+                    JPG, PNG, GIF ali WebP, največ 2 MB. Prostor ima lahko največ @SlikeProstorovService.NajvecSlik fotografij
+                    (zdaj @Model.Slike.Count).
+                </div>
+            </div>
+            <div class="col-md-4 d-grid">
+                <button type="submit" class="btn btn-primary" disabled="@polno"><i class="bi bi-upload"></i> Naloži</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Slike.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-image fs-1 d-block mb-2"></i>
+            Prostor še nima fotografij. Uporabniki namesto fotografije vidijo ikono vrste prostora.
+        </div>
+    </div>
+}
+else
+{
+    <div class="row row-cols-2 row-cols-md-3 g-3">
+        @for (var i = 0; i < Model.Slike.Count; i++)
+        {
+            var slikaId = Model.Slike[i];
+            <div class="col">
+                <div class="card h-100 border-0 shadow-sm">
+                    <img src="@Url.Action("Slika", "Prostori", new { id = slikaId })" class="card-img-top slika-predogled"
+                         alt="Fotografija @(i + 1)" />
+                    <div class="card-body d-flex justify-content-between align-items-center p-2">
+                        @if (i == 0)
+                        {
+                            <span class="badge text-bg-primary">Naslovna</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted small">Fotografija @(i + 1)</span>
+                        }
+                        <form asp-action="Izbrisi" asp-route-id="@slikaId" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Izbriši</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

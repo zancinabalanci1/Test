@@ -29,6 +29,9 @@ namespace Test.UnitTests
             public Task<SportniProstor?> PridobiAsync(int id) => Task.FromResult(Najden);
 
             public Task<IReadOnlyList<string>> PridobiMestaAsync() => Task.FromResult<IReadOnlyList<string>>([]);
+
+            public Task<RazpolozljivostProstora> PridobiRazpolozljivostAsync(SportniProstor prostor) =>
+                throw new NotSupportedException();
         }
 
         private sealed class LazniUporabniki : IUporabnikiService

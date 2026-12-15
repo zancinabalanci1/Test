@@ -1,7 +1,9 @@
 @model ProstoriIndexViewModel
+@using System.Globalization
 @{
     ViewData["Title"] = "Športni prostori";
     var pogoji = Model.Iskanje;
+    var sl = CultureInfo.InvariantCulture;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
@@ -57,6 +59,29 @@
                            value="@pogoji.MinKapaciteta" class="form-control" />
                 </div>
 
+                @* ---------- Razpoložljivost (US-07) ---------- *@
+                <fieldset class="mb-3">
+                    <legend class="form-label fw-semibold fs-6 mb-1">Prost termin</legend>
+                    <div class="row g-2">
+                        <div class="col-12 col-xxl-7">
+                            <label for="ProstDne" class="visually-hidden">Prost na dan</label>
+                            <input id="ProstDne" name="ProstDne" type="date" class="form-control"
+                                   value="@(pogoji.ProstDne?.ToString("yyyy-MM-dd", sl))" />
+                        </div>
+                        <div class="col-12 col-xxl-5">
+                            <label for="ProstOb" class="visually-hidden">Ob uri</label>
+                            <select id="ProstOb" name="ProstOb" class="form-select">
+                                <option value="">Kadarkoli</option>
+                                @for (var ura = 6; ura <= 22; ura++)
+                                {
+                                    <option value="@ura" selected="@(pogoji.ProstOb == ura)">@ura.ToString("00", sl):00</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-text">Prikaže samo prostore, ki imajo takrat prost vsaj en termin. Brez datuma velja za danes.</div>
+                </fieldset>
+
                 <div class="mb-3">
                     <label for="Razvrsti" class="form-label fw-semibold">Razvrsti po</label>
                     <select id="Razvrsti" name="Razvrsti" class="form-select">
@@ -84,6 +109,14 @@
     <section class="col-lg-9">
         <p class="text-muted">
             Najdenih prostorov: <strong>@Model.Prostori.Count</strong>
+            @if (pogoji.ProstDne.HasValue || pogoji.ProstOb.HasValue)
+            {
+                <span class="ms-1">
+                    <i class="bi bi-calendar-check"></i>
+                    s prostim terminom
+                    @(pogoji.ProstDne.HasValue ? pogoji.ProstDne.Value.ToString("d. M. yyyy", sl) : "danes")@(pogoji.ProstOb.HasValue ? $" ob {pogoji.ProstOb:00}:00" : "")
+                </span>
+            }
         </p>
 
         @if (Model.Prostori.Count == 0)
@@ -100,9 +133,20 @@
                 {
                     <div class="col">
                         <div class="card h-100 border-0 shadow-sm prostor-kartica">
-                            <div class="prostor-glava d-flex align-items-center justify-content-center">
-                                <i class="bi @p.Tip.Ikona()"></i>
-                            </div>
+                            @if (Model.NaslovneSlike.TryGetValue(p.Id, out var slikaId))
+                            {
+                                <img src="@Url.Action("Slika", new { id = slikaId })" class="card-img-top prostor-glava-slika" alt="@p.Naziv" loading="lazy" />
+                            }
+                            else if (!string.IsNullOrEmpty(p.SlikaUrl))
+                            {
+                                <img src="@p.SlikaUrl" class="card-img-top prostor-glava-slika" alt="@p.Naziv" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="prostor-glava d-flex align-items-center justify-content-center">
+                                    <i class="bi @p.Tip.Ikona()"></i>
+                                </div>
+                            }
                             <div class="card-body">
                                 <span class="badge text-bg-light mb-2">@p.Tip.PrikaznoIme()</span>
                                 <h2 class="h5 card-title mb-1">@p.Naziv</h2>

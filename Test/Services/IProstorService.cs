@@ -4,6 +4,18 @@ using Test.ViewModels;
 namespace Test.Services
 {
     /// <summary>
+    /// Razpoložljivost prostora za prikaz v podrobnostih (US-08):
+    /// koliko terminov je danes še prostih in kdaj je prvi prost termin v naslednjih dneh.
+    /// </summary>
+    public record RazpolozljivostProstora(int ProstihDanes, DateTime? PrviProstTermin)
+    {
+        /// <summary>
+        /// Koliko dni vnaprej iščemo prvi prost termin.
+        /// </summary>
+        public const int DniVnaprej = 7;
+    }
+
+    /// <summary>
     /// Poslovna logika za iskanje in pregled športnih prostorov.
     /// </summary>
     public interface IProstorService
@@ -22,5 +34,10 @@ namespace Test.Services
         /// Vrne seznam mest (brez ponavljanja, po abecedi), v katerih so aktivni prostori.
         /// </summary>
         Task<IReadOnlyList<string>> PridobiMestaAsync();
+
+        /// <summary>
+        /// Število prostih terminov danes in prvi prost termin v naslednjih dneh (US-08).
+        /// </summary>
+        Task<RazpolozljivostProstora> PridobiRazpolozljivostAsync(SportniProstor prostor);
     }
 }

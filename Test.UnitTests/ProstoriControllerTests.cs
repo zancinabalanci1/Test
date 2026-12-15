@@ -31,6 +31,9 @@ namespace Test.UnitTests
 
             public Task<IReadOnlyList<string>> PridobiMestaAsync() =>
                 Task.FromResult<IReadOnlyList<string>>(Mesta);
+
+            public Task<RazpolozljivostProstora> PridobiRazpolozljivostAsync(SportniProstor prostor) =>
+                Task.FromResult(new RazpolozljivostProstora(3, new DateTime(2026, 12, 14, 18, 0, 0)));
         }
 
         [TestMethod]
@@ -39,7 +42,7 @@ namespace Test.UnitTests
             var service = new LaznaProstorService();
             service.Prostori.Add(new SportniProstor { Id = 1, Naziv = "Alfa" });
             service.Mesta.Add("Maribor");
-            var controller = new ProstoriController(service);
+            var controller = new ProstoriController(service, new LazneSlike());
             var pogoji = new IskanjeProstorov { Iskanje = "alfa", Tip = TipProstora.Bazen };
 
             var rezultat = await controller.Index(pogoji);
@@ -59,7 +62,7 @@ namespace Test.UnitTests
         public async Task Test_Index_BrezPogojev_UporabiPraznePogoje()
         {
             var service = new LaznaProstorService();
-            var controller = new ProstoriController(service);
+            var controller = new ProstoriController(service, new LazneSlike());
 
             var rezultat = await controller.Index(null!);
 
@@ -73,7 +76,7 @@ namespace Test.UnitTests
         [TestMethod]
         public async Task Test_Podrobnosti_BrezId_VrneNotFound()
         {
-            var controller = new ProstoriController(new LaznaProstorService());
+            var controller = new ProstoriController(new LaznaProstorService(), new LazneSlike());
 
             var rezultat = await controller.Podrobnosti(null);
 
@@ -83,7 +86,7 @@ namespace Test.UnitTests
         [TestMethod]
         public async Task Test_Podrobnosti_NeobstojecProstor_VrneNotFound()
         {
-            var controller = new ProstoriController(new LaznaProstorService());
+            var controller = new ProstoriController(new LaznaProstorService(), new LazneSlike());
 
             var rezultat = await controller.Podrobnosti(42);
 
@@ -96,13 +99,15 @@ namespace Test.UnitTests
             var service = new LaznaProstorService();
             var prostor = new SportniProstor { Id = 7, Naziv = "Dvorana" };
             service.Prostori.Add(prostor);
-            var controller = new ProstoriController(service);
+            var controller = new ProstoriController(service, new LazneSlike());
 
             var rezultat = await controller.Podrobnosti(7);
 
-            var pogled = rezultat as ViewResult;
-            Assert.IsNotNull(pogled);
-            Assert.AreSame(prostor, pogled.Model);
+            var model = (rezultat as ViewResult)?.Model as PodrobnostiProstoraViewModel;
+            Assert.IsNotNull(model);
+            Assert.AreSame(prostor, model.Prostor);
+            CollectionAssert.AreEqual(new[] { 11, 12 }, model.Slike.ToList());
+            Assert.AreEqual(new RazpolozljivostProstora(3, new DateTime(2026, 12, 14, 18, 0, 0)), model.Razpolozljivost);
         }
     }
 }
