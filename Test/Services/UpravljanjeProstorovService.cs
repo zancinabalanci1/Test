@@ -6,9 +6,7 @@ using Test.ViewModels;
 
 namespace Test.Services
 {
-    /// <summary>
-    /// Kdo izvaja dejanje: upravljalec lahko ureja samo svoje prostore, administrator vse.
-    /// </summary>
+    // Kdo izvaja dejanje in ali je administrator.
     public record Izvajalec(string Id, bool JeAdministrator)
     {
         public static Izvajalec Iz(ClaimsPrincipal uporabnik) =>
@@ -32,14 +30,10 @@ namespace Test.Services
             new(IzidProstora.Prepovedano, Sporocilo: "Ta prostor upravlja drug upravljalec.");
     }
 
-    /// <summary>
-    /// Upravljanje športnih prostorov za upravljalce: dodajanje (US-20), urejanje in brisanje (US-21).
-    /// </summary>
+    // Upravljanje prostorov (US-20, US-21).
     public interface IUpravljanjeProstorovService
     {
-        /// <summary>
-        /// Prostori, ki jih izvajalec upravlja (administrator vidi vse), tudi neaktivni.
-        /// </summary>
+        // Prostori izvajalca, tudi neaktivni (administrator vidi vse).
         Task<IReadOnlyList<SportniProstor>> MojiProstoriAsync(Izvajalec kdo);
 
         Task<RezultatProstora> PridobiAsync(int id, Izvajalec kdo);
@@ -131,7 +125,7 @@ namespace Test.Services
                 r.Zacetek >= zdaj &&
                 r.Status != StatusRezervacije.Preklicana);
 
-            // Prostora z rezervacijami ne izbrišemo, da uporabniki ne izgubijo svojih terminov.
+            // Prostora z rezervacijami ne izbrišemo.
             if (imaPrihajajoce)
             {
                 return new RezultatProstora(IzidProstora.Konflikt, prostor,

@@ -5,9 +5,7 @@ namespace Test.Models
 {
     public static class EnumExtensions
     {
-        /// <summary>
-        /// Vrne ime iz atributa [Display(Name = ...)], če ga vrednost nima, pa kar ime vrednosti.
-        /// </summary>
+        // Ime iz [Display], sicer ime vrednosti.
         public static string PrikaznoIme(this Enum vrednost)
         {
             var ime = vrednost.ToString();

@@ -6,9 +6,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers
 {
-    /// <summary>
-    /// Upravljalec nalaga in briše fotografije svojih prostorov (US-08).
-    /// </summary>
+    // Upravljalec nalaga in briše fotografije svojih prostorov (US-08).
     [Authorize(Roles = Vloge.Upravljalec + "," + Vloge.Administrator)]
     public class SlikeProstorovController : Controller
     {
@@ -47,7 +45,7 @@ namespace Test.Controllers
             }
             else if (datoteka is not null)
             {
-                // Prevelike datoteke ne beremo v pomnilnik – servis jo zavrne že po velikosti.
+                // Prevelike datoteke ne beremo; servis jo zavrne po velikosti.
                 vsebina = new byte[SlikeProstorovService.NajvecjaVelikost + 1];
             }
 

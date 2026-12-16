@@ -16,9 +16,7 @@ using Test.ViewModels;
 
 namespace Test.UnitTests
 {
-    /// <summary>
-    /// Stran z obvestili, zvonček v meniju in REST API /api/obvestila (US-16).
-    /// </summary>
+    // Stran z obvestili, zvonček v meniju in REST API /api/obvestila (US-16).
     [TestClass]
     public sealed class ObvestilaKontrolerjiTests
     {

@@ -6,10 +6,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers.Api
 {
-    /// <summary>
-    /// Prijava in odjava za odjemalce REST API-ja (npr. Postman). Po prijavi strežnik
-    /// nastavi enak piškotek kot spletna stran, zato veljajo enake vloge in pravice (US-02, US-03).
-    /// </summary>
+    // Prijava in odjava za REST API s piškotkom (US-02, US-03).
     [ApiController]
     [Route("api/racun")]
     [Produces("application/json")]

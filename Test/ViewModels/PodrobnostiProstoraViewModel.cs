@@ -3,9 +3,7 @@ using Test.Services;
 
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Podrobnosti športnega prostora s fotografijami in razpoložljivostjo (US-08).
-    /// </summary>
+    // Podrobnosti prostora (US-08).
     public class PodrobnostiProstoraViewModel
     {
         public required SportniProstor Prostor { get; init; }
@@ -15,9 +13,7 @@ namespace Test.ViewModels
         public required RazpolozljivostProstora Razpolozljivost { get; init; }
     }
 
-    /// <summary>
-    /// Stran, na kateri upravljalec ureja fotografije svojega prostora (US-08).
-    /// </summary>
+    // Stran, na kateri upravljalec ureja fotografije svojega prostora (US-08).
     public class SlikeProstoraViewModel
     {
         public required SportniProstor Prostor { get; init; }

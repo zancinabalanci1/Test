@@ -6,9 +6,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers
 {
-    /// <summary>
-    /// Uporabniški račun: registracija (US-01), prijava in odjava (US-02), osebni podatki (US-04).
-    /// </summary>
+    // Registracija, prijava, odjava in profil (US-01, US-02, US-04).
     public class RacunController : Controller
     {
         public const string KljucSporocila = "Sporocilo";
@@ -163,9 +161,7 @@ namespace Test.Controllers
         private string TrenutniUporabnikId() =>
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
 
-        /// <summary>
-        /// Ob napaki v obrazcu ponovno prikažemo podatke, ki jih uporabnik ne ureja (e-pošta, vloge, datum).
-        /// </summary>
+        // Ob napaki ponovno prikažemo podatke, ki jih uporabnik ne ureja.
         private async Task<ProfilViewModel> DopolniProfil(string uporabnikId, ProfilViewModel model)
         {
             var shranjen = await _uporabniki.PridobiProfilAsync(uporabnikId);
@@ -179,9 +175,7 @@ namespace Test.Controllers
             return model;
         }
 
-        /// <summary>
-        /// Po prijavi ali registraciji vrne uporabnika tja, od koder je prišel – a samo znotraj naše strani.
-        /// </summary>
+        // Vrne uporabnika nazaj, a samo znotraj naše strani.
         private IActionResult PreusmeriNazaj(string? returnUrl)
         {
             if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))

@@ -7,9 +7,7 @@ using Test.Services;
 
 namespace Test.UnitTests
 {
-    /// <summary>
-    /// Pravi UserManager in RoleManager nad testno bazo v pomnilniku – z enakimi pravili kot v aplikaciji.
-    /// </summary>
+    // Pravi UserManager in RoleManager nad testno bazo.
     internal static class TestnaIdentiteta
     {
         public static UserManager<ApplicationUser> UserManager(TestnaBaza baza)
@@ -37,9 +35,7 @@ namespace Test.UnitTests
                 new SlovenskeNapakeIdentity(),
                 NullLogger<RoleManager<IdentityRole>>.Instance);
 
-        /// <summary>
-        /// Ustvari vse vloge (v aplikaciji to naredi DemoPodatki ob zagonu).
-        /// </summary>
+        // Ustvari vse vloge (v aplikaciji to naredi DemoPodatki ob zagonu).
         public static async Task UstvariVlogeAsync(TestnaBaza baza)
         {
             var vloge = RoleManager(baza);

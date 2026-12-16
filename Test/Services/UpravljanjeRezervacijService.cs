@@ -5,9 +5,7 @@ using Test.Models;
 
 namespace Test.Services
 {
-    /// <summary>
-    /// Rezervacija v pregledu upravljalca: kdo je rezerviral, kateri prostor, termin in status.
-    /// </summary>
+    // Rezervacija v pregledu upravljalca.
     public record RezervacijaZaUpravljalca(
         int Id,
         int ProstorId,
@@ -32,14 +30,10 @@ namespace Test.Services
 
     public record RezultatOdlocitve(IzidOdlocitve Izid, string Sporocilo);
 
-    /// <summary>
-    /// Ročno potrjevanje in zavrnitev rezervacij za upravljalce (US-24).
-    /// </summary>
+    // Ročno potrjevanje in zavrnitev rezervacij za upravljalce (US-24).
     public interface IUpravljanjeRezervacijService
     {
-        /// <summary>
-        /// Prihajajoče rezervacije prostorov, ki jih izvajalec upravlja (administrator vidi vse).
-        /// </summary>
+        // Prihajajoče rezervacije izvajalčevih prostorov.
         Task<IReadOnlyList<RezervacijaZaUpravljalca>> PrihajajoceAsync(Izvajalec kdo, bool samoCakajoce);
 
         Task<RezultatOdlocitve> PotrdiAsync(int id, Izvajalec kdo);
@@ -132,9 +126,7 @@ namespace Test.Services
             return await ShraniAsync(rezervacija, VrstaObvestila.Zavrnjena, "zavrnjena");
         }
 
-        /// <summary>
-        /// Poišče rezervacijo in preveri, ali sme izvajalec o njej odločati.
-        /// </summary>
+        // Poišče rezervacijo in preveri, ali sme izvajalec o njej odločati.
         private async Task<(Rezervacija? Rezervacija, RezultatOdlocitve? Napaka)> PripraviAsync(int id, Izvajalec kdo)
         {
             var rezervacija = await _db.Rezervacije
@@ -171,8 +163,7 @@ namespace Test.Services
         {
             rezervacija.Obdelano = _cas.GetUtcNow().UtcDateTime;
 
-            // Uporabnik bo ob naslednjem ogledu svojih rezervacij videl obvestilo o odločitvi,
-            // obvestilo pa dobi tudi med svoja obvestila (US-16).
+            // Obvestilo o odločitvi za Moje rezervacije in seznam obvestil (US-16).
             rezervacija.ObvestiloPrebrano = false;
             _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, vrsta, Zdaj));
             await _db.SaveChangesAsync();

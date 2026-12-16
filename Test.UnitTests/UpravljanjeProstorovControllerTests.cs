@@ -11,9 +11,7 @@ using Test.ViewModels;
 
 namespace Test.UnitTests
 {
-    /// <summary>
-    /// Lažna storitev za upravljanje prostorov – uporabljata jo testi MVC in API kontrolerja.
-    /// </summary>
+    // Lažna storitev za teste kontrolerjev prostorov.
     internal sealed class LaznoUpravljanjeProstorov : IUpravljanjeProstorovService
     {
         public static readonly SportniProstor Prostor = new()

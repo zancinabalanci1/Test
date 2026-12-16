@@ -9,9 +9,7 @@ namespace Test.UnitTests
     [TestClass]
     public sealed class ProstoriControllerTests
     {
-        /// <summary>
-        /// Ročno napisan nadomestek storitve, da kontroler testiramo ločeno od baze.
-        /// </summary>
+        // Ročno napisan nadomestek storitve, da kontroler testiramo ločeno od baze.
         private sealed class LaznaProstorService : IProstorService
         {
             public List<SportniProstor> Prostori { get; } = [];

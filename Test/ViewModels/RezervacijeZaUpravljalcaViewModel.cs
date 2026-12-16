@@ -2,9 +2,7 @@ using Test.Services;
 
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Seznam rezervacij za upravljalca: samo čakajoče ali vse prihajajoče (US-24).
-    /// </summary>
+    // Rezervacije za upravljalca (US-24).
     public class RezervacijeZaUpravljalcaViewModel
     {
         public bool SamoCakajoce { get; init; } = true;

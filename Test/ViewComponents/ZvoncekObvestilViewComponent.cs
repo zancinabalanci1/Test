@@ -4,9 +4,7 @@ using Test.Services;
 
 namespace Test.ViewComponents
 {
-    /// <summary>
-    /// Zvonček v meniju s številom neprebranih obvestil (US-16).
-    /// </summary>
+    // Zvonček v meniju s številom neprebranih obvestil (US-16).
     public class ZvoncekObvestilViewComponent : ViewComponent
     {
         private readonly IObvestilaService _obvestila;

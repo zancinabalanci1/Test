@@ -7,10 +7,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers
 {
-    /// <summary>
-    /// Upravljanje uporabnikov – dostopno samo administratorju:
-    /// seznam, iskanje in podrobnosti (US-39), vloge (US-03), aktivacija in deaktivacija (US-42).
-    /// </summary>
+    // Upravljanje uporabnikov za administratorja (US-03, US-39, US-42).
     [Authorize(Roles = Vloge.Administrator)]
     public class UporabnikiController : Controller
     {
@@ -74,9 +71,7 @@ namespace Test.Controllers
             return Izid(id, await _upravljanje.NastaviAktivnostAsync(id, true, TrenutniUporabnikId()));
         }
 
-        /// <summary>
-        /// Sporočilo shranimo v TempData in se vrnemo na podrobnosti uporabnika.
-        /// </summary>
+        // Sporočilo shranimo v TempData in se vrnemo na podrobnosti uporabnika.
         private IActionResult Izid(string? id, RezultatUpravljanja rezultat)
         {
             if (rezultat.Izid == IzidUpravljanja.NiNajden)

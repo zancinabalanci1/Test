@@ -2,9 +2,7 @@ using Test.Models;
 
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Obvestilo, kot ga vrača REST API (US-16).
-    /// </summary>
+    // Obvestilo, kot ga vrača REST API (US-16).
     public record ObvestiloDto(
         int Id,
         VrstaObvestila Vrsta,
@@ -18,8 +16,6 @@ namespace Test.ViewModels
             new(o.Id, o.Vrsta, o.Naslov, o.Besedilo, o.Ustvarjeno, o.Prebrano, o.RezervacijaId);
     }
 
-    /// <summary>
-    /// Število obvestil (neprebranih ali pravkar označenih kot prebrana).
-    /// </summary>
+    // Število obvestil (neprebranih ali pravkar označenih kot prebrana).
     public record SteviloDto(int Stevilo);
 }

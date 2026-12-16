@@ -4,28 +4,20 @@ using Test.ViewModels;
 
 namespace Test.Services
 {
-    /// <summary>
-    /// Rezultat registracije: uspeh ali napake ter ustvarjeni uporabnik.
-    /// </summary>
+    // Rezultat registracije: uspeh ali napake ter ustvarjeni uporabnik.
     public record RezultatRegistracije(IdentityResult Rezultat, ApplicationUser? Uporabnik);
 
-    /// <summary>
-    /// Registracija in osebni podatki uporabnikov (US-01, US-04).
-    /// </summary>
+    // Registracija in osebni podatki uporabnikov (US-01, US-04).
     public interface IUporabnikiService
     {
         Task<RezultatRegistracije> RegistrirajAsync(RegistracijaViewModel podatki);
 
         Task<ProfilViewModel?> PridobiProfilAsync(string uporabnikId);
 
-        /// <summary>
-        /// Shrani spremenjene osebne podatke. Vrne null, če uporabnik ne obstaja.
-        /// </summary>
+        // Shrani spremenjene osebne podatke. Vrne null, če uporabnik ne obstaja.
         Task<IdentityResult?> PosodobiProfilAsync(string uporabnikId, ProfilViewModel podatki);
 
-        /// <summary>
-        /// Ali je račun z danim e-poštnim naslovom deaktiviran (US-42).
-        /// </summary>
+        // Ali je račun z danim e-poštnim naslovom deaktiviran (US-42).
         Task<bool> JeDeaktiviranAsync(string email);
     }
 
@@ -54,8 +46,7 @@ namespace Test.Services
             var rezultat = await _uporabniki.CreateAsync(uporabnik, podatki.Geslo);
             if (!rezultat.Succeeded)
             {
-                // Uporabniško ime je enako e-pošti, zato Identity isto napako javi dvakrat.
-                // Uporabniku pokažemo samo sporočilo o e-pošti.
+                // Uporabniško ime je e-pošta, zato pokažemo samo napako za e-pošto.
                 var napake = rezultat.Errors
                     .Where(e => e.Code != nameof(IdentityErrorDescriber.DuplicateUserName))
                     .ToArray();

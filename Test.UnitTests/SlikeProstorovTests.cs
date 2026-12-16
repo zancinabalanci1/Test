@@ -11,9 +11,7 @@ using Test.ViewModels;
 
 namespace Test.UnitTests
 {
-    /// <summary>
-    /// Nadomestek servisa za fotografije za teste kontrolerjev.
-    /// </summary>
+    // Nadomestek servisa za fotografije za teste kontrolerjev.
     internal sealed class LazneSlike : ISlikeProstorovService
     {
         public RezultatSlike Rezultat { get; set; } = new(IzidSlike.Uspeh, "Fotografija je dodana.", 5);
@@ -49,9 +47,7 @@ namespace Test.UnitTests
         }
     }
 
-    /// <summary>
-    /// Fotografije športnih prostorov (US-08): servis, upravljanje in prikaz.
-    /// </summary>
+    // Fotografije športnih prostorov (US-08): servis, upravljanje in prikaz.
     [TestClass]
     public sealed class SlikeProstorovTests
     {

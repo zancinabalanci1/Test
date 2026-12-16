@@ -4,10 +4,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers
 {
-    /// <summary>
-    /// Pregled, iskanje in filtriranje športnih prostorov ter prikaz podrobnosti.
-    /// US-06 Iskanje po lokaciji in nazivu, US-07 Filtriranje, US-08 Prikaz podrobnosti prostora.
-    /// </summary>
+    // Seznam, iskanje, filtri in podrobnosti prostorov (US-06, US-07, US-08).
     public class ProstoriController : Controller
     {
         private readonly IProstorService _prostorService;
@@ -21,8 +18,7 @@ namespace Test.Controllers
 
         // GET: /Prostori?Iskanje=...&Mesto=...&Tip=...&MaxCena=...&MinKapaciteta=...&ProstDne=...&ProstOb=...&Razvrsti=...
         [HttpGet]
-        // Parameter se namenoma ne imenuje "iskanje", ker se tako imenuje tudi polje v obrazcu
-        // in bi ga model binding sicer razumel kot predpono.
+        // Drugačno ime od polja v obrazcu, sicer ga model binding vzame za predpono.
         public async Task<IActionResult> Index([FromQuery] IskanjeProstorov pogoji)
         {
             pogoji ??= new IskanjeProstorov();
@@ -73,7 +69,7 @@ namespace Test.Controllers
                 return NotFound();
             }
 
-            // Brskalnik naj vsebine ne ugiba – vedno je slika, ki smo jo preverili ob nalaganju.
+            // Brskalnik naj ne ugiba vrste vsebine.
             Response.Headers.XContentTypeOptions = "nosniff";
             return File(slika.Vsebina, slika.VrstaVsebine);
         }

@@ -3,9 +3,7 @@ using Test.Models;
 
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Športni prostor, kot ga vrača REST API (brez rezervacij in podatkov o upravljalcu).
-    /// </summary>
+    // Prostor, kot ga vrača REST API.
     public record ProstorDto(
         int Id,
         string Naziv,
@@ -27,9 +25,7 @@ namespace Test.ViewModels
             p.DelovniCasOd, p.DelovniCasDo, p.NajdaljseTrajanjeUr, p.SlikaUrl, p.Aktiven);
     }
 
-    /// <summary>
-    /// Telo zahtevka POST /api/racun/prijava.
-    /// </summary>
+    // Telo zahtevka POST /api/racun/prijava.
     public class PrijavaApiZahteva
     {
         [Required(ErrorMessage = "E-poštni naslov je obvezen.")]
@@ -40,13 +36,9 @@ namespace Test.ViewModels
         public string Geslo { get; set; } = string.Empty;
     }
 
-    /// <summary>
-    /// Odgovor na uspešno prijavo.
-    /// </summary>
+    // Odgovor na uspešno prijavo.
     public record PrijavaApiOdgovor(string Sporocilo, string Email);
 
-    /// <summary>
-    /// Trenutno prijavljeni uporabnik (GET /api/racun/jaz).
-    /// </summary>
+    // Trenutno prijavljeni uporabnik (GET /api/racun/jaz).
     public record UporabnikDto(string Email, string Ime, string Priimek, IReadOnlyList<string> Vloge);
 }

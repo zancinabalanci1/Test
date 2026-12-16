@@ -3,9 +3,7 @@ using Test.Services;
 
 namespace Test.UnitTests
 {
-    /// <summary>
-    /// Obvestila in opomniki o rezervacijah (US-16): servis, besedila in nastanek obvestil ob dogodkih.
-    /// </summary>
+    // Testi obvestil in opomnikov (US-16).
     [TestClass]
     public sealed class ObvestilaServiceTests
     {

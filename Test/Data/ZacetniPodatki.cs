@@ -2,9 +2,7 @@ using Test.Models;
 
 namespace Test.Data
 {
-    /// <summary>
-    /// Napolni prazno bazo z nekaj testnimi športnimi prostori, da je aplikacija uporabna takoj po zagonu.
-    /// </summary>
+    // Napolni prazno bazo z začetnimi prostori.
     public static class ZacetniPodatki
     {
         public static void Napolni(ApplicationDbContext db)

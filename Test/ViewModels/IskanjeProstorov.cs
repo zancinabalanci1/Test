@@ -3,9 +3,7 @@ using Test.Models;
 
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Način razvrščanja rezultatov iskanja.
-    /// </summary>
+    // Način razvrščanja rezultatov iskanja.
     public enum RazvrstiPo
     {
         [Display(Name = "Nazivu (A–Ž)")]
@@ -21,15 +19,10 @@ namespace Test.ViewModels
         Kapaciteta = 3
     }
 
-    /// <summary>
-    /// Iskalni pogoji, ki jih uporabnik vnese na strani s seznamom prostorov
-    /// (US-06 iskanje po lokaciji in nazivu, US-07 filtriranje).
-    /// </summary>
+    // Iskalni pogoji na seznamu prostorov (US-06, US-07).
     public class IskanjeProstorov
     {
-        /// <summary>
-        /// Prosto besedilo – išče po nazivu, naslovu in mestu.
-        /// </summary>
+        // Prosto besedilo – išče po nazivu, naslovu in mestu.
         [Display(Name = "Naziv ali lokacija")]
         public string? Iskanje { get; set; }
 
@@ -45,15 +38,11 @@ namespace Test.ViewModels
         [Display(Name = "Najmanj oseb")]
         public int? MinKapaciteta { get; set; }
 
-        /// <summary>
-        /// Dan, na katerega mora imeti prostor prost vsaj en termin (US-07, filter po razpoložljivosti).
-        /// </summary>
+        // Dan s prostim terminom (US-07).
         [Display(Name = "Prost na dan")]
         public DateOnly? ProstDne { get; set; }
 
-        /// <summary>
-        /// Ura začetka termina, ki mora biti prost. Brez dneva velja za danes.
-        /// </summary>
+        // Ura začetka termina, ki mora biti prost. Brez dneva velja za danes.
         [Range(0, 23, ErrorMessage = "Ura mora biti med 0 in 23.")]
         [Display(Name = "Ob uri")]
         public int? ProstOb { get; set; }
@@ -61,9 +50,7 @@ namespace Test.ViewModels
         [Display(Name = "Razvrsti po")]
         public RazvrstiPo Razvrsti { get; set; } = RazvrstiPo.Naziv;
 
-        /// <summary>
-        /// Ali je uporabnik nastavil vsaj en pogoj (za prikaz gumba "Počisti").
-        /// </summary>
+        // Ali je uporabnik nastavil vsaj en pogoj (za prikaz gumba "Počisti").
         public bool ImaPogoje =>
             !string.IsNullOrWhiteSpace(Iskanje) ||
             !string.IsNullOrWhiteSpace(Mesto) ||

@@ -3,9 +3,7 @@ using Test.ViewModels;
 
 namespace Test.Services
 {
-    /// <summary>
-    /// Rezultat poskusa rezervacije: uspeh z novo rezervacijo ali napaka z razlogom.
-    /// </summary>
+    // Uspeh z rezervacijo ali napaka z razlogom.
     public record RezultatRezervacije(bool Uspeh, string? Napaka, Rezervacija? Rezervacija)
     {
         public static RezultatRezervacije Uspesno(Rezervacija rezervacija) => new(true, null, rezervacija);
@@ -13,41 +11,25 @@ namespace Test.Services
         public static RezultatRezervacije Neuspesno(string napaka) => new(false, napaka, null);
     }
 
-    /// <summary>
-    /// Poslovna logika terminov in rezervacij.
-    /// </summary>
+    // Poslovna logika terminov in rezervacij.
     public interface IRezervacijaService
     {
-        /// <summary>
-        /// Vrne koledar prostih, zasedenih in preteklih terminov za več dni (US-11)
-        /// ali null, če prostor ne obstaja.
-        /// </summary>
+        // Koledar terminov za več dni ali null, če prostor ne obstaja (US-11).
         Task<KoledarViewModel?> PridobiKoledarAsync(int prostorId, DateOnly zacetniDan, int steviloDni = 7);
 
-        /// <summary>
-        /// Preveri izbrani začetni termin in izračuna, koliko ur je mogoče rezervirati (US-18, US-19).
-        /// Vrne null, če prostor ne obstaja.
-        /// </summary>
+        // Preveri termin in možna trajanja; null, če prostora ni (US-18, US-19).
         Task<NovaRezervacijaViewModel?> PripraviRezervacijoAsync(int prostorId, DateTime zacetek);
 
-        /// <summary>
-        /// Ustvari enkratno rezervacijo za eno ali več zaporednih ur (US-12, US-18, US-19).
-        /// </summary>
+        // Ustvari rezervacijo za eno ali več ur (US-12, US-18, US-19).
         Task<RezultatRezervacije> UstvariAsync(int prostorId, DateTime zacetek, string uporabnikId, int trajanjeUr = 1);
 
-        /// <summary>
-        /// Vrne rezervacijo skupaj s prostorom ali null.
-        /// </summary>
+        // Vrne rezervacijo skupaj s prostorom ali null.
         Task<Rezervacija?> PridobiAsync(int id);
 
-        /// <summary>
-        /// Vrne rezervacije uporabnika, ločene na prihajajoče in zaključene (US-15).
-        /// </summary>
+        // Vrne rezervacije uporabnika, ločene na prihajajoče in zaključene (US-15).
         Task<MojeRezervacijeViewModel> PridobiMojeRezervacijeAsync(string uporabnikId);
 
-        /// <summary>
-        /// Prekliče prihajajočo rezervacijo uporabnika in s tem sprosti termin (US-14).
-        /// </summary>
+        // Prekliče prihajajočo rezervacijo (US-14).
         Task<RezultatRezervacije> PrekliciAsync(int id, string uporabnikId);
     }
 }

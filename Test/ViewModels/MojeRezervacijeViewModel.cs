@@ -2,25 +2,16 @@ using Test.Models;
 
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Rezervacije prijavljenega uporabnika (US-15).
-    /// </summary>
+    // Rezervacije prijavljenega uporabnika (US-15).
     public class MojeRezervacijeViewModel
     {
-        /// <summary>
-        /// Aktivne rezervacije, ki se še niso začele – te je mogoče preklicati (US-14).
-        /// Razvrščene od najbližje naprej.
-        /// </summary>
+        // Aktivne prihodnje rezervacije, ki jih je mogoče preklicati (US-14).
         public IReadOnlyList<Rezervacija> Prihajajoce { get; init; } = [];
 
-        /// <summary>
-        /// Pretekle, preklicane in zavrnjene rezervacije. Razvrščene od najnovejše nazaj.
-        /// </summary>
+        // Pretekle, preklicane in zavrnjene rezervacije.
         public IReadOnlyList<Rezervacija> Zakljucene { get; init; } = [];
 
-        /// <summary>
-        /// Odločitve upravljalca (potrditve in zavrnitve), ki jih uporabnik še ni videl (US-24).
-        /// </summary>
+        // Odločitve upravljalca, ki jih uporabnik še ni videl (US-24).
         public IReadOnlyList<Rezervacija> Obvestila { get; init; } = [];
 
         public bool NimaRezervacij => Prihajajoce.Count == 0 && Zakljucene.Count == 0;

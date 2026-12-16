@@ -2,9 +2,7 @@ namespace Test.Models
 {
     public static class VrstaObvestilaExtensions
     {
-        /// <summary>
-        /// Bootstrap ikona za prikaz obvestila.
-        /// </summary>
+        // Bootstrap ikona za prikaz obvestila.
         public static string Ikona(this VrstaObvestila vrsta) => vrsta switch
         {
             VrstaObvestila.Oddana => "bi-send",
@@ -14,9 +12,7 @@ namespace Test.Models
             _ => "bi-alarm"
         };
 
-        /// <summary>
-        /// Bootstrap barva besedila ikone.
-        /// </summary>
+        // Bootstrap barva besedila ikone.
         public static string Barva(this VrstaObvestila vrsta) => vrsta switch
         {
             VrstaObvestila.Oddana => "text-primary",

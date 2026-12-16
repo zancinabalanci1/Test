@@ -8,10 +8,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers.Api
 {
-    /// <summary>
-    /// REST API za rezervacije: uporabnik rezervira, pregleda in prekliče svoje rezervacije
-    /// (US-12, US-14, US-15, US-10), upravljalec jih potrjuje in zavrača (US-24).
-    /// </summary>
+    // REST API za rezervacije (US-10, US-12, US-14, US-24).
     [ApiController]
     [Route("api/rezervacije")]
     [Produces("application/json")]

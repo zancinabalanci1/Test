@@ -2,9 +2,7 @@ namespace Test.Models
 {
     public static class TipProstoraExtensions
     {
-        /// <summary>
-        /// Vrne CSS razred ikone (Bootstrap Icons), ki ponazarja vrsto prostora.
-        /// </summary>
+        // Vrne CSS razred ikone (Bootstrap Icons), ki ponazarja vrsto prostora.
         public static string Ikona(this TipProstora tip) => tip switch
         {
             TipProstora.Telovadnica => "bi-house-door",

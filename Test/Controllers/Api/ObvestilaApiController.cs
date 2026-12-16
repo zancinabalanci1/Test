@@ -6,9 +6,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers.Api
 {
-    /// <summary>
-    /// REST API za obvestila in opomnike prijavljenega uporabnika (US-16).
-    /// </summary>
+    // REST API za obvestila in opomnike prijavljenega uporabnika (US-16).
     [ApiController]
     [Route("api/obvestila")]
     [Produces("application/json")]

@@ -13,9 +13,7 @@ namespace Test.Services
         Zavrnjeno
     }
 
-    /// <summary>
-    /// Izid administratorjevega dejanja in sporočilo, ki ga pokažemo na strani.
-    /// </summary>
+    // Izid administratorjevega dejanja in sporočilo, ki ga pokažemo na strani.
     public record RezultatUpravljanja(IzidUpravljanja Izid, string Sporocilo)
     {
         public static readonly RezultatUpravljanja Neobstojec =
@@ -26,10 +24,7 @@ namespace Test.Services
         public static RezultatUpravljanja Zavrnjeno(string sporocilo) => new(IzidUpravljanja.Zavrnjeno, sporocilo);
     }
 
-    /// <summary>
-    /// Upravljanje uporabnikov za administratorja: seznam in iskanje (US-39),
-    /// vloge (US-03) ter aktivacija in deaktivacija računov (US-42).
-    /// </summary>
+    // Upravljanje uporabnikov za administratorja (US-03, US-39, US-42).
     public interface IUpravljanjeUporabnikovService
     {
         Task<IReadOnlyList<UporabnikVrstica>> SeznamAsync(string? iskanje, string? vloga, bool? aktiven);
@@ -68,7 +63,7 @@ namespace Test.Services
 
             var iskani = iskanje?.Trim();
 
-            // Uporabnikov je malo, zato iskanje opravimo v pomnilniku – tako deluje tudi s šumniki (č, š, ž).
+            // Iskanje v pomnilniku, da deluje s šumniki.
             return (await _db.Users.AsNoTracking().ToListAsync())
                 .Where(u => string.IsNullOrEmpty(iskani)
                     || Vsebuje(u.PolnoIme, iskani)
@@ -171,7 +166,7 @@ namespace Test.Services
             uporabnik.Aktiven = aktiven;
             var rezultat = await _uporabniki.UpdateAsync(uporabnik);
 
-            // Nov varnostni žig razveljavi vse odprte prijave – deaktiviran uporabnik je takoj odjavljen.
+            // Nov žig takoj odjavi deaktiviranega uporabnika.
             if (rezultat.Succeeded && !aktiven)
             {
                 rezultat = await _uporabniki.UpdateSecurityStampAsync(uporabnik);
@@ -190,9 +185,7 @@ namespace Test.Services
         private async Task<ApplicationUser?> NajdiAsync(string? id) =>
             string.IsNullOrEmpty(id) ? null : await _uporabniki.FindByIdAsync(id);
 
-        /// <summary>
-        /// Če ima uporabnik več vlog, prikažemo tisto z največ pravicami.
-        /// </summary>
+        // Če ima uporabnik več vlog, prikažemo tisto z največ pravicami.
         private static string GlavnaVloga(IEnumerable<string> vloge) =>
             Vloge.Vse.LastOrDefault(vloge.Contains) ?? BrezVloge;
 

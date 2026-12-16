@@ -6,9 +6,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers
 {
-    /// <summary>
-    /// Upravljalec pregleduje rezervacije svojih prostorov ter jih potrjuje ali zavrača (US-24).
-    /// </summary>
+    // Upravljalec potrjuje ali zavrača rezervacije (US-24).
     [Authorize(Roles = Vloge.Upravljalec + "," + Vloge.Administrator)]
     public class UpravljanjeRezervacijController : Controller
     {

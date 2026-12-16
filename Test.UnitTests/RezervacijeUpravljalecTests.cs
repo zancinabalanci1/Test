@@ -12,9 +12,7 @@ using Test.ViewModels;
 
 namespace Test.UnitTests
 {
-    /// <summary>
-    /// Testi za potrjevanje rezervacij: spletne strani upravljalca in REST API /api/rezervacije (US-24, US-10).
-    /// </summary>
+    // Testi potrjevanja rezervacij (US-24, US-10).
     [TestClass]
     public sealed class RezervacijeUpravljalecTests
     {

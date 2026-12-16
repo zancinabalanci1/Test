@@ -3,9 +3,7 @@ using System.Globalization;
 
 namespace Test.Models
 {
-    /// <summary>
-    /// Telovadnica oziroma športni prostor, ki ga je mogoče rezervirati.
-    /// </summary>
+    // Telovadnica oziroma športni prostor, ki ga je mogoče rezervirati.
     public class SportniProstor
     {
         public int Id { get; set; }
@@ -47,9 +45,7 @@ namespace Test.Models
         [Display(Name = "Odprto do")]
         public TimeOnly DelovniCasDo { get; set; } = new(22, 0);
 
-        /// <summary>
-        /// Najdaljše dovoljeno trajanje ene rezervacije v urah (US-19). Določi ga upravljalec prostora.
-        /// </summary>
+        // Najdaljše trajanje rezervacije v urah (US-19).
         [Range(1, 12, ErrorMessage = "Najdaljše trajanje mora biti med 1 in 12 ur.")]
         [Display(Name = "Najdaljše trajanje rezervacije (ure)")]
         public int NajdaljseTrajanjeUr { get; set; } = 2;
@@ -59,22 +55,16 @@ namespace Test.Models
         [Display(Name = "Slika (URL)")]
         public string? SlikaUrl { get; set; }
 
-        /// <summary>
-        /// Neaktivni prostori se ne prikazujejo v iskanju.
-        /// </summary>
+        // Neaktivni prostori se ne prikazujejo v iskanju.
         [Display(Name = "Aktiven")]
         public bool Aktiven { get; set; } = true;
 
-        /// <summary>
-        /// Id uporabnika (upravljalca), ki prostor upravlja – uporabljeno v modulu za upravljalce.
-        /// </summary>
+        // Id upravljalca prostora.
         public string? UpravljalecId { get; set; }
 
         public ICollection<Rezervacija> Rezervacije { get; set; } = new List<Rezervacija>();
 
-        /// <summary>
-        /// Delovni čas v berljivi obliki, npr. "08:00 – 22:00".
-        /// </summary>
+        // Delovni čas v berljivi obliki, npr. "08:00 – 22:00".
         public string DelovniCasOpis =>
             DelovniCasOd.ToString("HH:mm", CultureInfo.InvariantCulture) + " – " +
             DelovniCasDo.ToString("HH:mm", CultureInfo.InvariantCulture);

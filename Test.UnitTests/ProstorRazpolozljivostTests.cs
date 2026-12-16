@@ -4,9 +4,7 @@ using Test.ViewModels;
 
 namespace Test.UnitTests
 {
-    /// <summary>
-    /// Filter po razpoložljivosti (US-07) in razpoložljivost v podrobnostih prostora (US-08).
-    /// </summary>
+    // Testi razpoložljivosti (US-07, US-08).
     [TestClass]
     public sealed class ProstorRazpolozljivostTests
     {
@@ -124,7 +122,7 @@ namespace Test.UnitTests
             var alfa = Prostor(baza, "Alfa");
             Rezerviraj(baza, alfa, Danes, 11, 12);
 
-            // Danes ostanejo ure od 12:00 do 21:00 (ura 11 je zasedena, 10 se je že začela).
+            // Prosto je 12:00–21:00 (11 zasedena, 10 že poteka).
             Assert.AreEqual(new RazpolozljivostProstora(10, Danes.ToDateTime(new TimeOnly(12, 0))),
                 await Service(baza).PridobiRazpolozljivostAsync(alfa));
         }

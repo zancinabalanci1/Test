@@ -2,9 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Test.Models
 {
-    /// <summary>
-    /// Stanje rezervacije (US-10).
-    /// </summary>
+    // Stanje rezervacije (US-10).
     public enum StatusRezervacije
     {
         [Display(Name = "Ni obdelana")]

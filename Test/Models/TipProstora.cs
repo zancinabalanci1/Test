@@ -2,9 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Test.Models
 {
-    /// <summary>
-    /// Vrsta športnega prostora (uporablja se pri filtriranju – US-07).
-    /// </summary>
+    // Vrsta športnega prostora (uporablja se pri filtriranju – US-07).
     public enum TipProstora
     {
         [Display(Name = "Telovadnica")]

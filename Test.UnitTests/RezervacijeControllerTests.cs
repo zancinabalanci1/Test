@@ -15,9 +15,7 @@ namespace Test.UnitTests
         private static readonly DateTime Zdaj = new(2026, 12, 14, 10, 30, 0);
         private static readonly DateOnly Danes = DateOnly.FromDateTime(Zdaj);
 
-        /// <summary>
-        /// Nadomestek storitve: zapomni si klice in vrne pripravljene odgovore.
-        /// </summary>
+        // Nadomestek storitve: zapomni si klice in vrne pripravljene odgovore.
         private sealed class LaznaRezervacijaService : IRezervacijaService
         {
             public bool ProstorObstaja { get; set; } = true;

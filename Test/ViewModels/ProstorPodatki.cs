@@ -3,10 +3,7 @@ using Test.Models;
 
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Podatki športnega prostora, ki jih vnese upravljalec – na spletnem obrazcu
-    /// in kot JSON telo v REST API-ju (US-20 dodajanje, US-21 urejanje).
-    /// </summary>
+    // Podatki prostora iz obrazca ali JSON telesa API-ja (US-20, US-21).
     public class ProstorPodatki : IValidatableObject
     {
         [Required(ErrorMessage = "Naziv je obvezen.")]
@@ -56,9 +53,7 @@ namespace Test.ViewModels
         [Display(Name = "Slika (URL)")]
         public string? SlikaUrl { get; set; }
 
-        /// <summary>
-        /// Neaktiven prostor ostane v sistemu, a se ne prikazuje v iskanju.
-        /// </summary>
+        // Neaktiven prostor ostane v sistemu, a se ne prikazuje v iskanju.
         [Display(Name = "Prostor je na voljo za rezervacije")]
         public bool Aktiven { get; set; } = true;
 
@@ -87,9 +82,7 @@ namespace Test.ViewModels
             Aktiven = prostor.Aktiven
         };
 
-        /// <summary>
-        /// Prepiše vnesene podatke na prostor (besedila brez odvečnih presledkov, prazna polja kot null).
-        /// </summary>
+        // Prepiše podatke na prostor (prazna polja kot null).
         public void Prenesi(SportniProstor prostor)
         {
             prostor.Naziv = Naziv.Trim();

@@ -6,12 +6,7 @@ using Test.Services;
 
 namespace Test.Controllers
 {
-    /// <summary>
-    /// Termini in rezervacije športnih prostorov.
-    /// US-11 Koledar razpoložljivosti, US-12 Enkratna rezervacija,
-    /// US-14 Preklic rezervacije, US-15 Pregled in zgodovina rezervacij,
-    /// US-18 Preprečevanje rezervacij iz preteklosti, US-19 Omejevanje časa rezervacije.
-    /// </summary>
+    // Koledar, rezervacija in preklic (US-11, US-12, US-14, US-15, US-18, US-19).
     public class RezervacijeController : Controller
     {
         public const string KljucNapake = "Napaka";

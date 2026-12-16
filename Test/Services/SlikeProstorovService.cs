@@ -14,34 +14,22 @@ namespace Test.Services
 
     public record RezultatSlike(IzidSlike Izid, string Sporocilo, int ProstorId = 0);
 
-    /// <summary>
-    /// Prostor in njegove fotografije, kot jih vidi upravljalec.
-    /// </summary>
+    // Prostor in njegove fotografije, kot jih vidi upravljalec.
     public record SlikeZaUpravljalca(IzidSlike Izid, SportniProstor? Prostor, IReadOnlyList<int> Slike);
 
-    /// <summary>
-    /// Fotografije športnih prostorov (US-08): upravljalec jih nalaga in briše, uporabniki si jih ogledajo.
-    /// </summary>
+    // Fotografije prostorov (US-08).
     public interface ISlikeProstorovService
     {
-        /// <summary>
-        /// Id-ji fotografij prostora v vrstnem redu dodajanja.
-        /// </summary>
+        // Id-ji fotografij prostora v vrstnem redu dodajanja.
         Task<IReadOnlyList<int>> IdjiAsync(int prostorId);
 
-        /// <summary>
-        /// Naslovna (prva) fotografija za vsak prostor, ki jo ima: prostorId → slikaId.
-        /// </summary>
+        // Prva fotografija vsakega prostora: prostorId → slikaId.
         Task<IReadOnlyDictionary<int, int>> NaslovneAsync(IReadOnlyCollection<int> prostorIdji);
 
-        /// <summary>
-        /// Fotografija z vsebino za prikaz ali null.
-        /// </summary>
+        // Fotografija z vsebino za prikaz ali null.
         Task<SlikaProstora?> PridobiAsync(int id);
 
-        /// <summary>
-        /// Prostor in njegove fotografije, če ga izvajalec sme urejati.
-        /// </summary>
+        // Prostor in njegove fotografije, če ga izvajalec sme urejati.
         Task<SlikeZaUpravljalca> ZaUpravljalcaAsync(int prostorId, Izvajalec kdo);
 
         Task<RezultatSlike> DodajAsync(int prostorId, string imeDatoteke, byte[] vsebina, Izvajalec kdo);
@@ -166,10 +154,7 @@ namespace Test.Services
             return new RezultatSlike(IzidSlike.Uspeh, "Fotografija je izbrisana.", slika.SportniProstorId);
         }
 
-        /// <summary>
-        /// Vrsto slike ugotovi iz prvih bajtov datoteke (JPEG, PNG, GIF, WebP) ali vrne null.
-        /// Končnici in podatku brskalnika ne zaupamo, ker ju je mogoče ponarediti.
-        /// </summary>
+        // Vrsta slike iz prvih bajtov (JPEG, PNG, GIF, WebP).
         public static string? ZaznajVrsto(byte[] vsebina)
         {
             static bool Zacne(byte[] b, int odmik, params byte[] vzorec) =>
@@ -218,7 +203,7 @@ namespace Test.Services
 
         private static string Ime(string imeDatoteke)
         {
-            // Brskalniki včasih pošljejo celo pot (npr. C:\Slike\dvorana.jpg) – obdržimo samo ime.
+            // Obdržimo samo ime datoteke brez poti.
             var ime = imeDatoteke.Split('\\', '/').Last().Trim();
             if (ime.Length == 0)
             {

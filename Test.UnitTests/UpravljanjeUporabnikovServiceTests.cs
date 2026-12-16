@@ -37,10 +37,7 @@ namespace Test.UnitTests
             return uporabnik;
         }
 
-        /// <summary>
-        /// Uporabnik z neveljavnim e-poštnim naslovom, vpisan mimo UserManagerja –
-        /// vsaka njegova posodobitev pade na preverjanju, tako preizkusimo pot z napako.
-        /// </summary>
+        // Neveljaven e-naslov za preizkus napake ob posodobitvi.
         private static ApplicationUser NeveljavenUporabnik(TestnaBaza baza, bool aktiven = true)
         {
             var uporabnik = new ApplicationUser

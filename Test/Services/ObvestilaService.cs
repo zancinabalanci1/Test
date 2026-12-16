@@ -5,48 +5,31 @@ using Test.Models;
 
 namespace Test.Services
 {
-    /// <summary>
-    /// Obvestila in opomniki o rezervacijah (US-16).
-    /// </summary>
+    // Obvestila in opomniki o rezervacijah (US-16).
     public interface IObvestilaService
     {
-        /// <summary>
-        /// Najnovejša obvestila uporabnika (najprej neprebrana). Pred tem ustvari morebitne nove opomnike.
-        /// </summary>
+        // Obvestila uporabnika, neprebrana najprej (ustvari tudi nove opomnike).
         Task<IReadOnlyList<Obvestilo>> PridobiAsync(string uporabnikId);
 
-        /// <summary>
-        /// Število neprebranih obvestil (za zvonček v meniju). Pred tem ustvari morebitne nove opomnike.
-        /// </summary>
+        // Število neprebranih za zvonček (ustvari tudi nove opomnike).
         Task<int> SteviloNeprebranihAsync(string uporabnikId);
 
-        /// <summary>
-        /// Označi obvestilo kot prebrano. Vrne false, če obvestilo ne obstaja ali ni od uporabnika.
-        /// </summary>
+        // Označi kot prebrano; false, če ga ni ali je tuje.
         Task<bool> OznaciPrebranoAsync(int id, string uporabnikId);
 
-        /// <summary>
-        /// Označi vsa obvestila uporabnika kot prebrana in vrne, koliko jih je bilo neprebranih.
-        /// </summary>
+        // Označi vsa kot prebrana; vrne število označenih.
         Task<int> OznaciVsaPrebranaAsync(string uporabnikId);
 
-        /// <summary>
-        /// Izbriše obvestilo. Vrne false, če obvestilo ne obstaja ali ni od uporabnika.
-        /// </summary>
+        // Izbriše obvestilo; false, če ga ni ali je tuje.
         Task<bool> IzbrisiAsync(int id, string uporabnikId);
 
-        /// <summary>
-        /// Ustvari opomnike za potrjene rezervacije, ki se začnejo danes ali jutri, in vrne njihovo število.
-        /// Za vsako rezervacijo nastane največ en opomnik.
-        /// </summary>
+        // Opomniki za potrjene rezervacije danes ali jutri; vrne število novih.
         Task<int> UstvariOpomnikeAsync(string uporabnikId);
     }
 
     public class ObvestilaService : IObvestilaService
     {
-        /// <summary>
-        /// Koliko obvestil največ prikažemo – starejša ostanejo v bazi, a niso več pomembna.
-        /// </summary>
+        // Največ prikazanih obvestil.
         public const int NajvecObvestil = 50;
 
         private readonly ApplicationDbContext _db;
@@ -140,28 +123,21 @@ namespace Test.Services
             return brezOpomnika.Count;
         }
 
-        // Tuja obvestila obravnavamo enako kot neobstoječa – uporabnik ne izve, da obstajajo.
+        // Tuje obvestilo obravnavamo kot neobstoječe.
         private Task<Obvestilo?> NajdiAsync(int id, string uporabnikId) =>
             _db.Obvestila.FirstOrDefaultAsync(o => o.Id == id && o.UporabnikId == uporabnikId);
     }
 
-    /// <summary>
-    /// Besedila obvestil. Uporabljajo jih vsi servisi, ki spreminjajo rezervacije,
-    /// da obvestilo nastane v isti transakciji kot sprememba (US-16).
-    /// </summary>
+    // Besedila obvestil za vse vrste dogodkov (US-16).
     public static class ObvestilaBesedila
     {
         private static readonly CultureInfo Sl = CultureInfo.InvariantCulture;
 
-        /// <summary>
-        /// Opis termina, npr. "18. 12. 2026, 10:00–11:00". Rezervacija mora imeti naložen prostor.
-        /// </summary>
+        // Opis termina, npr. "18. 12. 2026, 10:00–11:00".
         public static string Termin(Rezervacija r) =>
             $"{r.Zacetek.ToString("d. M. yyyy", Sl)}, {r.Zacetek.ToString("HH:mm", Sl)}–{r.Konec.ToString("HH:mm", Sl)}";
 
-        /// <summary>
-        /// Ustvari (še neshranjeno) obvestilo za lastnika rezervacije.
-        /// </summary>
+        // Ustvari (še neshranjeno) obvestilo za lastnika rezervacije.
         public static Obvestilo Ustvari(Rezervacija r, VrstaObvestila vrsta, DateTime zdaj)
         {
             var opis = $"#{r.Id} – {r.SportniProstor!.Naziv}, {Termin(r)}";

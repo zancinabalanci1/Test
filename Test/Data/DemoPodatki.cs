@@ -3,18 +3,12 @@ using Test.Models;
 
 namespace Test.Data
 {
-    /// <summary>
-    /// Vloge in demo računi z nekaj rezervacijami, da je aplikacija po vsakem zagonu
-    /// (tudi na Azure, kjer se baza ob deployu ustvari na novo) pripravljena za predstavitev.
-    /// Gesla so namenoma javna – gre samo za demo račune.
-    /// </summary>
+    // Demo vloge, računi in rezervacije ob vsakem zagonu (gesla so javna).
     public static class DemoPodatki
     {
         public const string GesloDemo = "Demo1234";
 
-        /// <summary>
-        /// Računi, ki so izpisani na strani za prijavo – po en za vsako vlogo.
-        /// </summary>
+        // Računi, ki so izpisani na strani za prijavo – po en za vsako vlogo.
         public static readonly (string Email, string Ime, string Priimek, string Vloga)[] Racuni =
         [
             ("uporabnik@demo.si", "Ana", "Novak", Vloge.Uporabnik),
@@ -22,9 +16,7 @@ namespace Test.Data
             ("admin@demo.si", "Admin", "Sistema", Vloge.Administrator)
         ];
 
-        /// <summary>
-        /// Dodatni navadni uporabniki, da ima administrator v seznamu kaj upravljati (US-39, US-42).
-        /// </summary>
+        // Dodatni uporabniki za seznam administratorja (US-39, US-42).
         public static readonly (string Email, string Ime, string Priimek, bool Aktiven)[] DodatniUporabniki =
         [
             ("luka.horvat@demo.si", "Luka", "Horvat", true),
@@ -60,9 +52,7 @@ namespace Test.Data
             await DodajDemoRezervacijeAsync(db, uporabniki, cas);
         }
 
-        /// <summary>
-        /// Začetni prostori brez upravljalca dobijo demo upravljalca, da jih ta lahko ureja (US-21).
-        /// </summary>
+        // Prostori brez upravljalca dobijo demo upravljalca (US-21).
         private static async Task DodeliUpravljalcaAsync(ApplicationDbContext db, UserManager<ApplicationUser> uporabniki)
         {
             var upravljalec = await uporabniki.FindByEmailAsync(Racuni[1].Email);

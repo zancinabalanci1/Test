@@ -1,9 +1,6 @@
 namespace Test.UnitTests
 {
-    /// <summary>
-    /// Ura za teste: vedno vrne isti trenutek, da so testi neodvisni od dejanskega časa.
-    /// Lokalni pas je UTC, zato je "lokalni čas" kar podani čas.
-    /// </summary>
+    // Fiksna ura za teste (lokalni pas je UTC).
     internal sealed class FiksniCas : TimeProvider
     {
         private readonly DateTime _lokalniCas;

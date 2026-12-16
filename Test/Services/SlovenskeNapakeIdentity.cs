@@ -2,9 +2,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Test.Services
 {
-    /// <summary>
-    /// Sporočila o napakah pri registraciji in urejanju uporabnika v slovenščini (US-01).
-    /// </summary>
+    // Slovenska sporočila napak Identity (US-01).
     public class SlovenskeNapakeIdentity : IdentityErrorDescriber
     {
         private static IdentityError Napaka(string koda, string opis) => new() { Code = koda, Description = opis };

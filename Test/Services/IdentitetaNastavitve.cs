@@ -2,9 +2,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Test.Services
 {
-    /// <summary>
-    /// Pravila za uporabniške račune in gesla. Uporablja jih aplikacija in testi, da veljajo ista pravila.
-    /// </summary>
+    // Pravila za račune in gesla (ista za aplikacijo in teste).
     public static class IdentitetaNastavitve
     {
         public const int NajkrajseGeslo = 8;

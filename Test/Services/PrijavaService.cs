@@ -4,10 +4,7 @@ using Test.Models;
 
 namespace Test.Services
 {
-    /// <summary>
-    /// Prijava in odjava (US-02). Tanek ovoj okrog SignInManager-ja iz ASP.NET Core Identity,
-    /// da lahko kontroler testiramo brez prave seje in piškotkov.
-    /// </summary>
+    // Ovoj okrog SignInManagerja, da lahko kontroler testiramo brez seje (US-02).
     public interface IPrijavaService
     {
         Task<SignInResult> PrijaviZGeslomAsync(string email, string geslo, bool zapomniSi);
@@ -17,10 +14,7 @@ namespace Test.Services
         Task OdjaviAsync();
     }
 
-    /// <summary>
-    /// Izključeno iz pokritosti: vsebuje samo klice ogrodja (SignInManager), ki potrebujejo
-    /// pravo HTTP sejo. Logiko prijave pokrivajo testi kontrolerja RacunController.
-    /// </summary>
+    // Izključeno iz pokritosti: samo klici ogrodja, ki potrebujejo pravo sejo.
     [ExcludeFromCodeCoverage]
     public class PrijavaService : IPrijavaService
     {

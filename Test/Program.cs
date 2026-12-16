@@ -8,7 +8,7 @@ using Test.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Podatkovna baza (SQLite – ena datoteka, deluje lokalno, v Dockerju in na Azure brez dodatnih stroškov).
+// SQLite baza (ena datoteka, deluje lokalno, v Dockerju in na Azure).
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=rezervacije.db";
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connectionString));
@@ -20,23 +20,22 @@ builder.Services
     .AddDefaultTokenProviders()
     .AddErrorDescriber<SlovenskeNapakeIdentity>();
 
-// Lastne strani za prijavo in registracijo (namesto angleških strani paketa Identity.UI).
+// Lastne slovenske strani za prijavo in registracijo.
 builder.Services.ConfigureApplicationCookie(moznosti =>
 {
     moznosti.LoginPath = "/Racun/Prijava";
     moznosti.LogoutPath = "/Racun/Odjava";
     moznosti.AccessDeniedPath = "/Racun/DostopZavrnjen";
 
-    // REST API (/api/...) ne preusmerja na prijavno stran, ampak vrne 401 oziroma 403.
+    // API (/api/...) vrne 401/403 namesto preusmeritve na prijavo.
     moznosti.Events.OnRedirectToLogin = kontekst => PreusmeriAliVrniStatus(kontekst.HttpContext, kontekst.RedirectUri, StatusCodes.Status401Unauthorized);
     moznosti.Events.OnRedirectToAccessDenied = kontekst => PreusmeriAliVrniStatus(kontekst.HttpContext, kontekst.RedirectUri, StatusCodes.Status403Forbidden);
 });
 
-// Varnostni žig preverimo ob vsaki zahtevi: deaktiviran uporabnik je takoj odjavljen,
-// sprememba vloge pa velja takoj (US-03, US-42).
+// Žig preverimo ob vsaki zahtevi, da spremembe veljajo takoj (US-03, US-42).
 builder.Services.Configure<SecurityStampValidatorOptions>(moznosti => moznosti.ValidationInterval = TimeSpan.Zero);
 
-// Vrste prostorov v JSON-u kot besedilo ("Telovadnica"), sprejmemo pa tudi številke.
+// Enumi v JSON kot besedilo (npr. "Telovadnica").
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(moznosti => moznosti.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -63,7 +62,7 @@ using (var scope = app.Services.CreateScope())
     db.Database.EnsureCreated();
     ZacetniPodatki.Napolni(db);
 
-    // Vloge in demo računi z rezervacijami (na Azure se baza ob vsakem deployu ustvari na novo).
+    // Demo podatki (na Azure se baza ob deployu ustvari na novo).
     await DemoPodatki.NapolniAsync(
         db,
         scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
@@ -107,9 +106,7 @@ static Task PreusmeriAliVrniStatus(HttpContext http, string naslov, int status)
     return Task.CompletedTask;
 }
 
-/// <summary>
-/// Vstopna točka aplikacije. Izključena iz pokritosti kode, ker gre za konfiguracijo, ne za logiko.
-/// </summary>
+// Vstopna točka; izključena iz pokritosti (samo konfiguracija).
 [ExcludeFromCodeCoverage]
 public partial class Program
 {

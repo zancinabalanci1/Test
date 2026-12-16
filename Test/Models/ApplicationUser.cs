@@ -3,10 +3,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Test.Models
 {
-    /// <summary>
-    /// Uporabnik aplikacije. Poleg podatkov, ki jih hrani ASP.NET Core Identity
-    /// (e-pošta, geslo, telefon …), hranimo še ime in priimek (US-01, US-04).
-    /// </summary>
+    // Uporabnik: podatki Identity ter ime, priimek in status (US-01, US-04).
     public class ApplicationUser : IdentityUser
     {
         [Required]
@@ -17,9 +14,7 @@ namespace Test.Models
         [StringLength(50)]
         public string Priimek { get; set; } = string.Empty;
 
-        /// <summary>
-        /// Deaktiviran uporabnik se ne more prijaviti (US-42).
-        /// </summary>
+        // Deaktiviran uporabnik se ne more prijaviti (US-42).
         public bool Aktiven { get; set; } = true;
 
         public DateTime Ustvarjen { get; set; } = DateTime.UtcNow;

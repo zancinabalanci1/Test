@@ -6,9 +6,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers
 {
-    /// <summary>
-    /// Strani za upravljalca: seznam njegovih prostorov, dodajanje (US-20), urejanje in brisanje (US-21).
-    /// </summary>
+    // Upravljalčevi prostori: dodajanje, urejanje, brisanje (US-20, US-21).
     [Authorize(Roles = Vloge.Upravljalec + "," + Vloge.Administrator)]
     public class UpravljanjeProstorovController : Controller
     {
@@ -106,9 +104,7 @@ namespace Test.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        /// <summary>
-        /// Neobstoječ prostor vrne 404, tuj prostor pa stran »Dostop zavrnjen«.
-        /// </summary>
+        // Neobstoječ prostor vrne 404, tuj prostor pa stran »Dostop zavrnjen«.
         private IActionResult Neuspeh(RezultatProstora rezultat) =>
             rezultat.Izid == IzidProstora.NiNajden ? NotFound() : Forbid();
     }

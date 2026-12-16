@@ -5,10 +5,7 @@ using Test.Models;
 
 namespace Test.UnitTests
 {
-    /// <summary>
-    /// Pomožni razred: vsak test dobi svojo, prazno SQLite bazo v pomnilniku.
-    /// Baza obstaja, dokler je povezava odprta (Dispose jo zapre).
-    /// </summary>
+    // Vsak test dobi svojo prazno SQLite bazo v pomnilniku.
     internal sealed class TestnaBaza : IDisposable
     {
         private readonly SqliteConnection _povezava;

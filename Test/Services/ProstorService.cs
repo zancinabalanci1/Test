@@ -7,7 +7,7 @@ namespace Test.Services
 {
     public class ProstorService : IProstorService
     {
-        // Primerjava, ki pravilno obravnava šumnike (č, š, ž) – SQLite tega sam ne zna.
+        // Primerjava s šumniki (SQLite je sam ne zna).
         private static readonly StringComparer PrimerjavaImen = StringComparer.InvariantCultureIgnoreCase;
 
         private readonly ApplicationDbContext _db;
@@ -59,7 +59,7 @@ namespace Test.Services
 
             IEnumerable<SportniProstor> rezultat = await poizvedba.ToListAsync();
 
-            // US-07: filter po razpoložljivosti – prostor mora imeti na izbrani dan (in uro) prost termin.
+            // US-07: prostor mora imeti takrat prost termin.
             if (iskanje.ProstDne.HasValue || iskanje.ProstOb.HasValue)
             {
                 var zdaj = Zdaj;
@@ -71,7 +71,7 @@ namespace Test.Services
                     .Any(t => iskanje.ProstOb is null || t.Hour == iskanje.ProstOb));
             }
 
-            // 2. Iskanje po besedilu (naziv / naslov / mesto) – neobčutljivo na velike črke in šumnike.
+            // 2. Iskanje po nazivu, naslovu in mestu (ne glede na velike črke).
             if (!string.IsNullOrWhiteSpace(iskanje.Iskanje))
             {
                 var besedilo = iskanje.Iskanje.Trim();
@@ -117,9 +117,7 @@ namespace Test.Services
             return new RazpolozljivostProstora(prostiDanes, prvi);
         }
 
-        /// <summary>
-        /// Aktivne rezervacije izbranih prostorov, ki zasedajo del obdobja [od, do).
-        /// </summary>
+        // Aktivne rezervacije izbranih prostorov, ki zasedajo del obdobja [od, do).
         private Task<List<Rezervacija>> AktivneRezervacijeAsync(List<int> prostorIdji, DateOnly od, DateOnly doo)
         {
             var zacetek = od.ToDateTime(TimeOnly.MinValue);
@@ -133,9 +131,7 @@ namespace Test.Services
                 .ToListAsync();
         }
 
-        /// <summary>
-        /// Začetki prostih enournih terminov prostora na dan, ki se še niso začeli.
-        /// </summary>
+        // Začetki prostih enournih terminov prostora na dan, ki se še niso začeli.
         private static IEnumerable<DateTime> ProstiTermini(
             SportniProstor prostor, DateOnly dan, List<Rezervacija> zasedeno, DateTime zdaj) =>
             RezervacijaService.TerminiDneva(prostor, dan)

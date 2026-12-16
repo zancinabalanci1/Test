@@ -7,12 +7,10 @@ namespace Test.Services
 {
     public class RezervacijaService : IRezervacijaService
     {
-        /// <summary>
-        /// Dolžina enega termina (enkratna rezervacija = en termin).
-        /// </summary>
+        // Dolžina enega termina (enkratna rezervacija = en termin).
         public static readonly TimeSpan DolzinaTermina = TimeSpan.FromHours(1);
 
-        // Rezervacije s temi statusi zasedajo termin. Zavrnjene in preklicane ga sprostijo.
+        // Statusi, ki zasedajo termin.
         internal static readonly StatusRezervacije[] AktivniStatusi =
             [StatusRezervacije.NeObdelana, StatusRezervacije.Potrjena];
 
@@ -81,8 +79,7 @@ namespace Test.Services
             var konecDneva = DateOnly.FromDateTime(zacetek).ToDateTime(prostor.DelovniCasDo);
             var zasedeno = await AktivneRezervacije(prostorId, zacetek, konecDneva).ToListAsync();
 
-            // Trajanje lahko podaljšujemo uro za uro, dokler ne naletimo na zasedeno uro,
-            // zaprtje prostora ali najdaljše dovoljeno trajanje.
+            // Trajanje podaljšujemo do zasedene ure, zaprtja ali največjega trajanja.
             var moznaTrajanja = new List<int>();
             for (var ure = 1; ure <= prostor.NajdaljseTrajanjeUr; ure++)
             {
@@ -116,7 +113,7 @@ namespace Test.Services
                 return RezultatRezervacije.Neuspesno(NeobstojecProstor);
             }
 
-            // Strežniško preverjanje termina – ne zanašamo se na to, kar je prikazano v brskalniku (US-18).
+            // Termin preverimo na strežniku (US-18).
             var napaka = PreveriTermin(prostor, zacetek, trajanjeUr, Zdaj);
             if (napaka is not null)
             {
@@ -143,7 +140,7 @@ namespace Test.Services
             _db.Rezervacije.Add(rezervacija);
             await _db.SaveChangesAsync();
 
-            // US-16: obvestilo o oddaji – šele po shranjevanju, ko ima rezervacija številko.
+            // US-16: obvestilo šele po shranjevanju, ko ima rezervacija Id.
             _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, VrstaObvestila.Oddana, Zdaj));
             await _db.SaveChangesAsync();
 
@@ -171,7 +168,7 @@ namespace Test.Services
             var zdaj = Zdaj;
             var prihajajoce = rezervacije.Where(r => JePrihajajoca(r, zdaj)).ToList();
 
-            // US-24: nove odločitve upravljalca pokažemo enkrat, nato jih označimo kot prebrane.
+            // US-24: nove odločitve pokažemo enkrat.
             var obvestila = rezervacije.Where(r => !r.ObvestiloPrebrano).OrderByDescending(r => r.Obdelano).ToList();
             if (obvestila.Count > 0)
             {
@@ -196,7 +193,7 @@ namespace Test.Services
                 .Include(r => r.SportniProstor)
                 .FirstOrDefaultAsync(r => r.Id == id);
 
-            // Tuje rezervacije obravnavamo enako kot neobstoječe – uporabnik ne izve, da obstajajo.
+            // Tujo rezervacijo obravnavamo kot neobstoječo.
             if (rezervacija is null || rezervacija.UporabnikId != uporabnikId)
             {
                 return RezultatRezervacije.Neuspesno(NeobstojecaRezervacija);
@@ -226,9 +223,7 @@ namespace Test.Services
         public const string ZasedenTermin =
             "Izbrani termin (ali del njega) je že zaseden. Izberite drug termin ali krajše trajanje.";
 
-        /// <summary>
-        /// Preveri pravila za termin rezervacije. Vrne opis napake ali null, če je termin veljaven.
-        /// </summary>
+        // Pravila termina; vrne napako ali null.
         private static string? PreveriTermin(SportniProstor prostor, DateTime zacetek, int trajanjeUr, DateTime zdaj)
         {
             // US-19: omejitev trajanja, ki jo določi upravljalec prostora.
@@ -268,15 +263,11 @@ namespace Test.Services
             return null;
         }
 
-        /// <summary>
-        /// Prihajajoča je aktivna rezervacija, ki se še ni začela.
-        /// </summary>
+        // Prihajajoča je aktivna rezervacija, ki se še ni začela.
         private static bool JePrihajajoca(Rezervacija rezervacija, DateTime zdaj) =>
             AktivniStatusi.Contains(rezervacija.Status) && rezervacija.Zacetek > zdaj;
 
-        /// <summary>
-        /// Rezervacije prostora, ki zasedajo vsaj del intervala [od, do).
-        /// </summary>
+        // Rezervacije prostora, ki zasedajo vsaj del intervala [od, do).
         private IQueryable<Rezervacija> AktivneRezervacije(int prostorId, DateTime od, DateTime doo) =>
             _db.Rezervacije.Where(r =>
                 r.SportniProstorId == prostorId &&
@@ -284,9 +275,7 @@ namespace Test.Services
                 r.Zacetek < doo &&
                 r.Konec > od);
 
-        /// <summary>
-        /// Vsi enourni termini dneva znotraj delovnega časa prostora.
-        /// </summary>
+        // Vsi enourni termini dneva znotraj delovnega časa prostora.
         internal static IEnumerable<(DateTime Zacetek, DateTime Konec)> TerminiDneva(SportniProstor prostor, DateOnly datum)
         {
             var zacetek = datum.ToDateTime(prostor.DelovniCasOd);

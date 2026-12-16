@@ -3,9 +3,7 @@ using Test.Services;
 
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Obrazec za registracijo (US-01).
-    /// </summary>
+    // Obrazec za registracijo (US-01).
     public class RegistracijaViewModel
     {
         [Required(ErrorMessage = "Ime je obvezno.")]
@@ -39,9 +37,7 @@ namespace Test.ViewModels
         public string? ReturnUrl { get; set; }
     }
 
-    /// <summary>
-    /// Obrazec za prijavo (US-02).
-    /// </summary>
+    // Obrazec za prijavo (US-02).
     public class PrijavaViewModel
     {
         [Required(ErrorMessage = "E-poštni naslov je obvezen.")]
@@ -60,9 +56,7 @@ namespace Test.ViewModels
         public string? ReturnUrl { get; set; }
     }
 
-    /// <summary>
-    /// Osebni podatki uporabnika (US-04).
-    /// </summary>
+    // Osebni podatki uporabnika (US-04).
     public class ProfilViewModel
     {
         [Display(Name = "E-pošta")]

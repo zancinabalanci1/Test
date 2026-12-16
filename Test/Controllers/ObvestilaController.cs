@@ -5,9 +5,7 @@ using Test.Services;
 
 namespace Test.Controllers
 {
-    /// <summary>
-    /// Obvestila in opomniki o rezervacijah prijavljenega uporabnika (US-16).
-    /// </summary>
+    // Obvestila in opomniki o rezervacijah prijavljenega uporabnika (US-16).
     [Authorize]
     public class ObvestilaController : Controller
     {

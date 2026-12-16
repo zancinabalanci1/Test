@@ -1,8 +1,6 @@
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Ena vrstica v seznamu uporabnikov za administratorja (US-39).
-    /// </summary>
+    // Ena vrstica v seznamu uporabnikov za administratorja (US-39).
     public record UporabnikVrstica(
         string Id,
         string PolnoIme,
@@ -11,18 +9,14 @@ namespace Test.ViewModels
         bool Aktiven,
         DateTime Ustvarjen);
 
-    /// <summary>
-    /// Seznam uporabnikov z iskanjem in filtri (US-39, US-42).
-    /// </summary>
+    // Seznam uporabnikov z iskanjem in filtri (US-39, US-42).
     public class UporabnikiSeznamViewModel
     {
         public string? Iskanje { get; set; }
 
         public string? Vloga { get; set; }
 
-        /// <summary>
-        /// null = vsi, true = samo aktivni, false = samo deaktivirani.
-        /// </summary>
+        // null = vsi, true = samo aktivni, false = samo deaktivirani.
         public bool? Aktiven { get; set; }
 
         public IReadOnlyList<UporabnikVrstica> Uporabniki { get; set; } = [];
@@ -32,9 +26,7 @@ namespace Test.ViewModels
         public int SteviloDeaktiviranih => Uporabniki.Count(u => !u.Aktiven);
     }
 
-    /// <summary>
-    /// Podatki posameznega uporabnika za administratorja (US-03, US-39, US-42).
-    /// </summary>
+    // Podatki posameznega uporabnika za administratorja (US-03, US-39, US-42).
     public class UporabnikPodrobnostiViewModel
     {
         public string Id { get; set; } = string.Empty;
@@ -57,9 +49,7 @@ namespace Test.ViewModels
 
         public int PrihajajoceRezervacije { get; set; }
 
-        /// <summary>
-        /// Administrator ne more spreminjati vloge ali stanja lastnega računa.
-        /// </summary>
+        // Administrator ne more spreminjati vloge ali stanja lastnega računa.
         public bool JeTrenutniUporabnik { get; set; }
 
         public string PolnoIme => $"{Ime} {Priimek}".Trim();

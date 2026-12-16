@@ -2,9 +2,7 @@ namespace Test.Models
 {
     public static class StatusRezervacijeExtensions
     {
-        /// <summary>
-        /// Besedilo statusa, kot ga vidi uporabnik.
-        /// </summary>
+        // Besedilo statusa, kot ga vidi uporabnik.
         public static string Opis(this StatusRezervacije status) => status switch
         {
             StatusRezervacije.NeObdelana => "Čaka na potrditev",
@@ -14,9 +12,7 @@ namespace Test.Models
             _ => status.ToString()
         };
 
-        /// <summary>
-        /// Bootstrap razred značke za prikaz statusa.
-        /// </summary>
+        // Bootstrap razred značke za prikaz statusa.
         public static string BarvaZnacke(this StatusRezervacije status) => status switch
         {
             StatusRezervacije.NeObdelana => "text-bg-warning",

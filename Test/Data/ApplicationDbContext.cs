@@ -4,10 +4,7 @@ using Test.Models;
 
 namespace Test.Data
 {
-    /// <summary>
-    /// Podatkovni kontekst aplikacije. Deduje od IdentityDbContext, zato vsebuje tudi
-    /// tabele za uporabnike (ApplicationUser z imenom in priimkom) in vloge.
-    /// </summary>
+    // Podatkovni kontekst; IdentityDbContext doda tabele uporabnikov in vlog.
     public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
@@ -29,7 +26,7 @@ namespace Test.Data
 
             builder.Entity<SportniProstor>(entity =>
             {
-                // SQLite ne zna primerjati ali razvrščati tipa decimal, zato ceno hranimo kot REAL.
+                // SQLite ne podpira decimal, zato je cena REAL.
                 entity.Property(p => p.CenaNaUro).HasConversion<double>();
                 entity.HasIndex(p => p.Mesto);
             });
@@ -46,7 +43,7 @@ namespace Test.Data
 
             builder.Entity<Obvestilo>(entity =>
             {
-                // Obvestilo ostane, tudi če rezervacijo (npr. skupaj s prostorom) izbrišemo (US-16).
+                // Obvestilo ostane tudi po izbrisu rezervacije (US-16).
                 entity.HasOne(o => o.Rezervacija)
                     .WithMany()
                     .HasForeignKey(o => o.RezervacijaId)

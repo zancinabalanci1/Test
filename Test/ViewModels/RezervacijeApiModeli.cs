@@ -4,9 +4,7 @@ using Test.Services;
 
 namespace Test.ViewModels
 {
-    /// <summary>
-    /// Rezervacija, kot jo vrača REST API.
-    /// </summary>
+    // Rezervacija, kot jo vrača REST API.
     public record RezervacijaDto(
         int Id,
         int ProstorId,
@@ -22,14 +20,10 @@ namespace Test.ViewModels
             r.Status, r.Status.Opis(), r.RazlogZavrnitve);
     }
 
-    /// <summary>
-    /// Rezervacije prijavljenega uporabnika (GET /api/rezervacije/moje).
-    /// </summary>
+    // Rezervacije prijavljenega uporabnika (GET /api/rezervacije/moje).
     public record MojeRezervacijeDto(IReadOnlyList<RezervacijaDto> Prihajajoce, IReadOnlyList<RezervacijaDto> Zgodovina);
 
-    /// <summary>
-    /// Telo zahtevka POST /api/rezervacije.
-    /// </summary>
+    // Telo zahtevka POST /api/rezervacije.
     public class NovaRezervacijaZahteva
     {
         [Range(1, int.MaxValue, ErrorMessage = "Izberite športni prostor.")]
@@ -42,9 +36,7 @@ namespace Test.ViewModels
         public int TrajanjeUr { get; set; } = 1;
     }
 
-    /// <summary>
-    /// Telo zahtevka PUT /api/rezervacije/{id}/zavrnitev (razlog je neobvezen).
-    /// </summary>
+    // Telo zahtevka PUT /api/rezervacije/{id}/zavrnitev (razlog je neobvezen).
     public class ZavrnitevZahteva
     {
         [StringLength(UpravljanjeRezervacijService.NajdaljsiRazlog,

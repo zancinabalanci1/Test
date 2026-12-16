@@ -6,10 +6,7 @@ using Test.ViewModels;
 
 namespace Test.Controllers.Api
 {
-    /// <summary>
-    /// REST API za športne prostore. Branje je javno, dodajanje, urejanje in brisanje
-    /// pa samo za upravljalce in administratorje (US-20, US-21).
-    /// </summary>
+    // REST API za prostore; urejanje samo za upravljalce (US-20, US-21).
     [ApiController]
     [Route("api/prostori")]
     [Produces("application/json")]
@@ -74,9 +71,7 @@ namespace Test.Controllers.Api
             return rezultat.Izid == IzidProstora.Uspeh ? NoContent() : Neuspeh(rezultat);
         }
 
-        /// <summary>
-        /// 404 za neobstoječ prostor, 403 za tuj prostor, 409 za prostor s prihajajočimi rezervacijami.
-        /// </summary>
+        // 404 neobstoječ, 403 tuj, 409 prostor z rezervacijami.
         private ObjectResult Neuspeh(RezultatProstora rezultat)
         {
             var status = rezultat.Izid switch
