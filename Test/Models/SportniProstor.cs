@@ -3,7 +3,7 @@ using System.Globalization;
 
 namespace Test.Models
 {
-    // Telovadnica oziroma športni prostor, ki ga je mogoče rezervirati.
+    // Športni prostor, ki ga je mogoče rezervirati.
     public class SportniProstor
     {
         public int Id { get; set; }
