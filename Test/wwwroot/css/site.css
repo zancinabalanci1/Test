@@ -143,3 +143,8 @@ body {
     font-family: var(--bs-font-monospace);
     font-size: .9rem;
 }
+
+/* Srček na kartici prostora je nad povezavo celotne kartice (US-09). */
+.priljubljen-gumb {
+    z-index: 2;
+}

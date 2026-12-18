@@ -1,0 +1,20 @@
+@model PriljubljenGumb
+@* Srček za dodajanje ali odstranjevanje prostora iz priljubljenih (US-09). *@
+@{
+    var povratniUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<form method="post" asp-controller="Priljubljeni" asp-action="@(Model.JePriljubljen ? "Odstrani" : "Dodaj")"
+      asp-route-id="@Model.ProstorId" asp-route-returnUrl="@povratniUrl" class="@Model.Razred">
+    @if (Model.JePriljubljen)
+    {
+        <button type="submit" class="btn btn-sm btn-light text-danger shadow-sm" title="Odstrani iz priljubljenih">
+            <i class="bi bi-heart-fill"></i><span class="@(Model.ZBesedilom ? "ms-1" : "visually-hidden")">Odstrani iz priljubljenih</span>
+        </button>
+    }
+    else
+    {
+        <button type="submit" class="btn btn-sm btn-light shadow-sm" title="Dodaj med priljubljene">
+            <i class="bi bi-heart"></i><span class="@(Model.ZBesedilom ? "ms-1" : "visually-hidden")">Dodaj med priljubljene</span>
+        </button>
+    }
+</form>

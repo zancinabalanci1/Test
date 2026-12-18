@@ -1,5 +1,7 @@
 @model PodrobnostiProstoraViewModel
 @using System.Globalization
+@using System.Security.Claims
+@inject IPriljubljeniService PriljubljeniService
 @{
     var prostor = Model.Prostor;
     var razpolozljivost = Model.Razpolozljivost;
@@ -14,6 +16,11 @@
         <li class="breadcrumb-item active" aria-current="page">@prostor.Naziv</li>
     </ol>
 </nav>
+
+@if (TempData[Test.Controllers.RacunController.KljucSporocila] is string sporociloPriljubljenih)
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporociloPriljubljenih</div>
+}
 
 <div class="row g-4">
     <div class="col-lg-8">
@@ -130,6 +137,11 @@
                 <a class="btn btn-primary" asp-controller="Rezervacije" asp-action="Koledar" asp-route-id="@prostor.Id">
                     <i class="bi bi-calendar-plus"></i> Preveri razpoložljivost in rezerviraj
                 </a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    var priljubljeni = await PriljubljeniService.IdjiAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+                    <partial name="_PriljubljenGumb" model='new PriljubljenGumb(prostor.Id, priljubljeni.Contains(prostor.Id), ZBesedilom: true, Razred: "d-grid")' />
+                }
                 <a asp-action="Index" class="btn btn-outline-secondary">
                     <i class="bi bi-arrow-left"></i> Nazaj na seznam
                 </a>

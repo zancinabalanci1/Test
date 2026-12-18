@@ -1,9 +1,17 @@
 @model ProstoriIndexViewModel
 @using System.Globalization
+@using System.Security.Claims
+@inject IPriljubljeniService PriljubljeniService
 @{
     ViewData["Title"] = "Športni prostori";
     var pogoji = Model.Iskanje;
     var sl = CultureInfo.InvariantCulture;
+    // US-09: srčki za prijavljenega uporabnika.
+    var jePrijavljen = User.Identity?.IsAuthenticated == true;
+    var priljubljeni = jePrijavljen
+        ? await PriljubljeniService.IdjiAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!)
+        : new HashSet<int>();
+    var sporociloPriljubljenih = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
@@ -12,6 +20,11 @@
         <p class="text-muted mb-0">Poiščite telovadnico, dvorano ali igrišče, ki vam ustreza.</p>
     </div>
 </div>
+
+@if (!string.IsNullOrEmpty(sporociloPriljubljenih))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporociloPriljubljenih</div>
+}
 
 <div class="row g-4">
     @* ---------- Iskanje in filtri (US-06, US-07) ---------- *@
@@ -133,6 +146,11 @@
                 {
                     <div class="col">
                         <div class="card h-100 border-0 shadow-sm prostor-kartica">
+                            @if (jePrijavljen)
+                            {
+                                <partial name="_PriljubljenGumb"
+                                         model='new PriljubljenGumb(p.Id, priljubljeni.Contains(p.Id), Razred: "position-absolute top-0 end-0 m-2 priljubljen-gumb")' />
+                            }
                             @if (Model.NaslovneSlike.TryGetValue(p.Id, out var slikaId))
                             {
                                 <img src="@Url.Action("Slika", new { id = slikaId })" class="card-img-top prostor-glava-slika" alt="@p.Naziv" loading="lazy" />

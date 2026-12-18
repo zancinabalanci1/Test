@@ -24,6 +24,8 @@ namespace Test.Data
 
         public DbSet<EPostnoSporocilo> EPostnaSporocila => Set<EPostnoSporocilo>();
 
+        public DbSet<PriljubljenProstor> PriljubljeniProstori => Set<PriljubljenProstor>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -86,6 +88,16 @@ namespace Test.Data
                     .OnDelete(DeleteBehavior.SetNull);
 
                 entity.HasIndex(e => e.UporabnikId);
+            });
+
+            builder.Entity<PriljubljenProstor>(entity =>
+            {
+                // Vsak prostor je pri uporabniku lahko priljubljen le enkrat (US-09).
+                entity.HasKey(p => new { p.UporabnikId, p.SportniProstorId });
+                entity.HasOne(p => p.SportniProstor)
+                    .WithMany()
+                    .HasForeignKey(p => p.SportniProstorId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }
