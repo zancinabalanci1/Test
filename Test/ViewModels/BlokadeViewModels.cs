@@ -19,13 +19,10 @@ namespace Test.ViewModels
         [Display(Name = "Razlog")]
         public string Razlog { get; set; } = string.Empty;
 
-        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-        {
-            if (Zacetek.HasValue && Konec.HasValue && Konec <= Zacetek)
-            {
-                yield return new ValidationResult("Konec blokade mora biti za začetkom.", [nameof(Konec)]);
-            }
-        }
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+            Zacetek is DateTime od && Konec is DateTime doo && doo <= od
+                ? [new ValidationResult("Konec blokade mora biti za začetkom.", [nameof(Konec)])]
+                : [];
     }
 
     // Blokada, kot jo vrača REST API.

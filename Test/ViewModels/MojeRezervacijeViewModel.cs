@@ -14,6 +14,9 @@ namespace Test.ViewModels
         // Odločitve upravljalca, ki jih uporabnik še ni videl (US-24).
         public IReadOnlyList<Rezervacija> Obvestila { get; init; } = [];
 
+        // Id-ji plačanih rezervacij (US-29).
+        public IReadOnlySet<int> Placane { get; init; } = new HashSet<int>();
+
         public bool NimaRezervacij => Prihajajoce.Count == 0 && Zakljucene.Count == 0;
     }
 }

@@ -1,0 +1,63 @@
+@model IReadOnlyList<Placilo>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Moja plačila";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-credit-card"></i> Moja plačila</h1>
+        <p class="text-muted mb-0">Vsa spletna plačila rezervacij, tudi neuspešna.</p>
+    </div>
+    <a class="btn btn-outline-primary" asp-controller="Rezervacije" asp-action="MojeRezervacije">
+        <i class="bi bi-calendar-check"></i> Moje rezervacije
+    </a>
+</div>
+
+@if (Model.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-wallet2 fs-1 d-block mb-2"></i>
+            Še niste plačali nobene rezervacije.
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Datum</th>
+                        <th>Rezervacija</th>
+                        <th>Kartica</th>
+                        <th class="text-end">Znesek</th>
+                        <th>Status</th>
+                        <th>Referenca</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@p.Ustvarjeno.ToString("d. M. yyyy HH:mm", CultureInfo.InvariantCulture)</td>
+                            <td>@(p.RezervacijaId is null ? "–" : "#" + p.RezervacijaId)</td>
+                            <td>@p.Kartica</td>
+                            <td class="text-end">@EPostaBesedila.Znesek(p.Znesek)</td>
+                            <td>
+                                <span class="badge @(p.Status == StatusPlacila.Uspesno ? "text-bg-success" : p.Status == StatusPlacila.Zavrnjeno ? "text-bg-danger" : "text-bg-secondary")">@p.Status.Opis()</span>
+                                @if (p.Napaka is not null)
+                                {
+                                    <div class="small text-muted">@p.Napaka</div>
+                                }
+                            </td>
+                            <td class="small text-muted">@p.Referenca</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

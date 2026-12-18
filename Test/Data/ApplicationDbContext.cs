@@ -26,6 +26,8 @@ namespace Test.Data
 
         public DbSet<PriljubljenProstor> PriljubljeniProstori => Set<PriljubljenProstor>();
 
+        public DbSet<Placilo> Placila => Set<Placilo>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -98,6 +100,18 @@ namespace Test.Data
                     .WithMany()
                     .HasForeignKey(p => p.SportniProstorId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<Placilo>(entity =>
+            {
+                // Plačilo ostane v evidenci tudi po izbrisu rezervacije (US-29).
+                entity.HasOne(p => p.Rezervacija)
+                    .WithMany()
+                    .HasForeignKey(p => p.RezervacijaId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                entity.Property(p => p.Znesek).HasConversion<double>();
+                entity.HasIndex(p => p.RezervacijaId);
             });
         }
     }

@@ -50,22 +50,34 @@ namespace Test.Services
         // Pripravi sporočilo lastniku rezervacije; shrani ga klicatelj skupaj z rezervacijo.
         public static async Task DodajAsync(ApplicationDbContext db, Rezervacija r, VrstaObvestila vrsta, DateTime zdaj)
         {
-            var uporabnik = await db.Users
-                .AsNoTracking()
-                .Where(u => u.Id == r.UporabnikId)
-                .Select(u => new { u.Email, u.Ime })
-                .FirstOrDefaultAsync();
-
-            // Brez e-poštnega naslova sporočila ni mogoče poslati.
-            if (string.IsNullOrEmpty(uporabnik?.Email))
+            var uporabnik = await PrejemnikAsync(db, r);
+            if (uporabnik is null)
             {
                 return;
             }
 
-            db.EPostnaSporocila.Add(Ustvari(r, vrsta, uporabnik.Email, uporabnik.Ime, zdaj));
+            // Podatek o plačilu (US-29), če je rezervacija že plačana.
+            var placilo = await db.Placila
+                .AsNoTracking()
+                .Where(p => p.RezervacijaId == r.Id && p.Status != StatusPlacila.Zavrnjeno)
+                .OrderByDescending(p => p.Id)
+                .FirstOrDefaultAsync();
+
+            db.EPostnaSporocila.Add(Ustvari(r, vrsta, uporabnik.Value.Email, uporabnik.Value.Ime, zdaj, placilo));
         }
 
-        public static EPostnoSporocilo Ustvari(Rezervacija r, VrstaObvestila vrsta, string prejemnik, string ime, DateTime zdaj)
+        // Potrdilo o uspešnem plačilu (US-29).
+        public static async Task DodajPotrdiloPlacilaAsync(ApplicationDbContext db, Rezervacija r, Placilo placilo, DateTime zdaj)
+        {
+            var uporabnik = await PrejemnikAsync(db, r);
+            if (uporabnik is not null)
+            {
+                db.EPostnaSporocila.Add(UstvariPotrdiloPlacila(r, placilo, uporabnik.Value.Email, uporabnik.Value.Ime, zdaj));
+            }
+        }
+
+        public static EPostnoSporocilo Ustvari(
+            Rezervacija r, VrstaObvestila vrsta, string prejemnik, string ime, DateTime zdaj, Placilo? placilo = null)
         {
             var prostor = r.SportniProstor!;
             var (zadeva, uvod) = vrsta switch
@@ -81,6 +93,18 @@ namespace Test.Services
                     "potrjujemo preklic vaše rezervacije. Termin je spet na voljo drugim uporabnikom.")
             };
 
+            return Sestavi(r, zadeva, uvod, prejemnik, ime, zdaj, placilo);
+        }
+
+        public static EPostnoSporocilo UstvariPotrdiloPlacila(Rezervacija r, Placilo placilo, string prejemnik, string ime, DateTime zdaj) =>
+            Sestavi(r, $"Potrdilo o plačilu rezervacije #{r.Id} – {r.SportniProstor!.Naziv}",
+                $"prejeli smo vaše plačilo v znesku {Znesek(placilo.Znesek)}. Rezervacija je s tem plačana.",
+                prejemnik, ime, zdaj, placilo);
+
+        private static EPostnoSporocilo Sestavi(
+            Rezervacija r, string zadeva, string uvod, string prejemnik, string ime, DateTime zdaj, Placilo? placilo)
+        {
+            var prostor = r.SportniProstor!;
             var besedilo = new StringBuilder()
                 .AppendLine(string.IsNullOrWhiteSpace(ime) ? "Pozdravljeni," : $"Pozdravljeni, {ime},")
                 .AppendLine()
@@ -95,7 +119,7 @@ namespace Test.Services
                     $"({SlovenskaBesedila.Ure((int)(r.Konec - r.Zacetek).TotalHours)})")
                 .AppendLine($"Status: {r.Status.Opis()}")
                 .AppendLine($"Cena: {Znesek(r.Cena)}")
-                .AppendLine($"Plačilo: {Placilo(r)}")
+                .AppendLine($"Plačilo: {Placilo(r, placilo)}")
                 .AppendLine()
                 .AppendLine("Rezervacije lahko kadarkoli pregledate v aplikaciji pod »Moje rezervacije«.")
                 .AppendLine()
@@ -116,10 +140,26 @@ namespace Test.Services
 
         public static string Znesek(decimal znesek) => znesek.ToString("0.##", Sl) + " €";
 
-        // Spletnega plačila še ni (US-29), zato znesek poravnate ob prihodu.
-        private static string Placilo(Rezervacija r) =>
-            r.Cena == 0
-                ? "brezplačno – plačilo ni potrebno."
-                : $"plačilo vnaprej ni bilo zahtevano – znesek {Znesek(r.Cena)} poravnate ob prihodu.";
+        // Brez e-poštnega naslova sporočila ni mogoče poslati.
+        private static async Task<(string Email, string Ime)?> PrejemnikAsync(ApplicationDbContext db, Rezervacija r)
+        {
+            var uporabnik = await db.Users
+                .AsNoTracking()
+                .Where(u => u.Id == r.UporabnikId)
+                .Select(u => new { u.Email, u.Ime })
+                .FirstOrDefaultAsync();
+
+            return string.IsNullOrEmpty(uporabnik?.Email) ? null : (uporabnik.Email, uporabnik.Ime);
+        }
+
+        private static string Placilo(Rezervacija r, Placilo? placilo) => placilo switch
+        {
+            { Status: StatusPlacila.Uspesno } =>
+                $"plačano s kartico {placilo.Kartica} dne {placilo.Ustvarjeno.ToString("d. M. yyyy", Sl)} (referenca {placilo.Referenca}).",
+            { Status: StatusPlacila.Vrnjeno } =>
+                $"znesek {Znesek(placilo.Znesek)} je bil vrnjen na kartico {placilo.Kartica} (referenca {placilo.Referenca}).",
+            _ when r.Cena == 0 => "brezplačno – plačilo ni potrebno.",
+            _ => $"še ni plačano – znesek {Znesek(r.Cena)} lahko plačate spletno (Moje rezervacije) ali ob prihodu."
+        };
     }
 }

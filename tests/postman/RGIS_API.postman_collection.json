@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -136,6 +136,30 @@
     },
     {
       "key": "epostaId",
+      "value": ""
+    },
+    {
+      "key": "terminD",
+      "value": ""
+    },
+    {
+      "key": "rezervacijaD",
+      "value": ""
+    },
+    {
+      "key": "cenaD",
+      "value": ""
+    },
+    {
+      "key": "placiloId",
+      "value": ""
+    },
+    {
+      "key": "placiloZavrnjenoId",
+      "value": ""
+    },
+    {
+      "key": "referencaPlacila",
       "value": ""
     }
   ],
@@ -4906,6 +4930,730 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/priljubljeni"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Spletno plačilo",
+      "description": "Uporabnik spletno plača svojo rezervacijo s (testno) kartico. Prikazan je znesek, uspešno plačilo je evidentirano in povezano z rezervacijo, ob neuspešnem plačilu dobi ustrezno obvestilo; številke kartice se ne shranijo (US-29). Testne kartice: 4242 4242 4242 4242 uspe, 4000 0000 0000 0002 je zavrnjena.",
+      "item": [
+        {
+          "name": "Prijava Ane za plačilo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Rezervacija D je čez 13 dni ob 10:00 v dvorani Lent.",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 13);",
+                  "const p = n => String(n).padStart(2, '0');",
+                  "pm.collectionVariables.set(\"terminD\", `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T10:00:00`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ana rezervira termin D",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Rezervacija ima ceno za plačilo\", () => pm.expect(r.cena).to.be.above(0));",
+                  "pm.collectionVariables.set(\"rezervacijaD\", r.id);",
+                  "pm.collectionVariables.set(\"cenaD\", r.cena);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"zacetek\": \"{{terminD}}\",\n  \"trajanjeUr\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Plačilo z zavrnjeno kartico (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 402\", () => pm.response.to.have.status(402));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Plačilo ni uspelo: Banka je zavrnila kartico. Znesek ni bil bremenjen. Poskusite z drugo kartico.\"));",
+                  "pm.test(\"Neuspešno plačilo je evidentirano\", () => pm.expect(pm.response.json().placiloId).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"placiloZavrnjenoId\", pm.response.json().placiloId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/placila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervacijaId\": {{rezervacijaD}},\n  \"stevilkaKartice\": \"4000 0000 0000 0002\",\n  \"imetnik\": \"Ana Novak\",\n  \"veljavnost\": \"12/30\",\n  \"cvc\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Neveljavna številka kartice (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri številki kartice\", () => {",
+                  "    pm.expect(kljuciNapak).to.include(\"stevilkakartice\");",
+                  "    pm.expect(vseNapake).to.include(\"Številka kartice ni veljavna.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/placila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervacijaId\": {{rezervacijaD}},\n  \"stevilkaKartice\": \"1234 5678 9012 3456\",\n  \"imetnik\": \"Ana Novak\",\n  \"veljavnost\": \"12/30\",\n  \"cvc\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Napačna veljavnost in CVC (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaki pri veljavnosti in kodi CVC\", () => {",
+                  "    pm.expect(kljuciNapak).to.include.members([\"veljavnost\", \"cvc\"]);",
+                  "    pm.expect(vseNapake).to.include(\"Veljavnost vnesite v obliki MM/LL.\");",
+                  "    pm.expect(vseNapake).to.include(\"Varnostna koda (CVC) ima 3 števke.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/placila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervacijaId\": {{rezervacijaD}},\n  \"stevilkaKartice\": \"4242 4242 4242 4242\",\n  \"imetnik\": \"Ana Novak\",\n  \"veljavnost\": \"2030-12\",\n  \"cvc\": \"12\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Potekla kartica (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Kartica je potekla. Uporabite veljavno kartico.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/placila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervacijaId\": {{rezervacijaD}},\n  \"stevilkaKartice\": \"4242 4242 4242 4242\",\n  \"imetnik\": \"Ana Novak\",\n  \"veljavnost\": \"01/20\",\n  \"cvc\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Plačaj rezervacijo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaPlacila = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"rezervacijaId\", \"znesek\", \"status\", \"statusOpis\", \"kartica\", \"referenca\", \"ustvarjeno\"],",
+                  "    properties: {",
+                  "        id: { type: \"integer\", minimum: 1 },",
+                  "        rezervacijaId: { type: [\"integer\", \"null\"] },",
+                  "        znesek: { type: \"number\", minimum: 0 },",
+                  "        status: { enum: [\"Uspesno\", \"Zavrnjeno\", \"Vrnjeno\"] },",
+                  "        kartica: { type: \"string\", pattern: \"•••• \\\\d{4}$\" },",
+                  "        referenca: { type: \"string\", pattern: \"^PL-[0-9A-F]{10}$\" },",
+                  "        napaka: { type: [\"string\", \"null\"] }",
+                  "    }",
+                  "};",
+                  "pm.test(\"Status 201 – plačilo uspelo\", () => pm.response.to.have.status(201));",
+                  "const pl = pm.response.json();",
+                  "pm.test(\"Plačilo ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaPlacila));",
+                  "pm.test(\"Plačilo je povezano z rezervacijo in znesek je pravilen\", () => {",
+                  "    pm.expect(pl.rezervacijaId).to.equal(Number(pm.collectionVariables.get(\"rezervacijaD\")));",
+                  "    pm.expect(pl.znesek).to.equal(Number(pm.collectionVariables.get(\"cenaD\")));",
+                  "    pm.expect(pl.status).to.equal(\"Uspesno\");",
+                  "    pm.expect(pl.statusOpis).to.equal(\"Plačano\");",
+                  "});",
+                  "pm.test(\"Shranjene so samo zadnje 4 števke kartice\", () => {",
+                  "    pm.expect(pl.kartica).to.equal(\"Visa •••• 4242\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"4242 4242\");",
+                  "    pm.expect(pm.response.text()).to.not.include(\"cvc\");",
+                  "});",
+                  "pm.collectionVariables.set(\"placiloId\", pl.id);",
+                  "pm.collectionVariables.set(\"referencaPlacila\", pl.referenca);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/placila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervacijaId\": {{rezervacijaD}},\n  \"stevilkaKartice\": \"4242 4242 4242 4242\",\n  \"imetnik\": \"Ana Novak\",\n  \"veljavnost\": \"12/30\",\n  \"cvc\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ponovno plačilo iste rezervacije (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(`Rezervacija #${pm.collectionVariables.get(\"rezervacijaD\")} je že plačana.`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/placila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervacijaId\": {{rezervacijaD}},\n  \"stevilkaKartice\": \"4242 4242 4242 4242\",\n  \"imetnik\": \"Ana Novak\",\n  \"veljavnost\": \"12/30\",\n  \"cvc\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Seznam mojih plačil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaPlacila = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"rezervacijaId\", \"znesek\", \"status\", \"statusOpis\", \"kartica\", \"referenca\", \"ustvarjeno\"],",
+                  "    properties: {",
+                  "        id: { type: \"integer\", minimum: 1 },",
+                  "        rezervacijaId: { type: [\"integer\", \"null\"] },",
+                  "        znesek: { type: \"number\", minimum: 0 },",
+                  "        status: { enum: [\"Uspesno\", \"Zavrnjeno\", \"Vrnjeno\"] },",
+                  "        kartica: { type: \"string\", pattern: \"•••• \\\\d{4}$\" },",
+                  "        referenca: { type: \"string\", pattern: \"^PL-[0-9A-F]{10}$\" },",
+                  "        napaka: { type: [\"string\", \"null\"] }",
+                  "    }",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const seznam = pm.response.json();",
+                  "pm.test(\"Plačila ustrezajo shemi\", () => pm.response.to.have.jsonSchema({ type: \"array\", items: shemaPlacila }));",
+                  "pm.test(\"Vsebuje uspešno in zavrnjeno plačilo rezervacije D\", () => {",
+                  "    const uspesno = seznam.find(p => p.id === Number(pm.collectionVariables.get(\"placiloId\")));",
+                  "    const zavrnjeno = seznam.find(p => p.id === Number(pm.collectionVariables.get(\"placiloZavrnjenoId\")));",
+                  "    pm.expect(uspesno.status).to.equal(\"Uspesno\");",
+                  "    pm.expect(zavrnjeno.status).to.equal(\"Zavrnjeno\");",
+                  "    pm.expect(zavrnjeno.napaka).to.equal(\"Banka je zavrnila kartico.\");",
+                  "});",
+                  "pm.test(\"Najnovejše plačilo je prvo\", () => pm.expect(seznam[0].id).to.equal(Number(pm.collectionVariables.get(\"placiloId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/placila"
+          }
+        },
+        {
+          "name": "Potrdilo o plačilu na e-pošto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Potrdilo navaja kartico in referenco plačila\", () => {",
+                  "    const e = pm.response.json().find(e => e.zadeva.startsWith(`Potrdilo o plačilu rezervacije #${pm.collectionVariables.get(\"rezervacijaD\")}`));",
+                  "    pm.expect(e.besedilo).to.include(\"plačano s kartico Visa •••• 4242\");",
+                  "    pm.expect(e.besedilo).to.include(pm.collectionVariables.get(\"referencaPlacila\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eposta"
+          }
+        },
+        {
+          "name": "Plačilo preklicane rezervacije (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Plačati je mogoče samo aktivno (oddano ali potrjeno) rezervacijo.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/placila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervacijaId\": {{rezervacijaA}},\n  \"stevilkaKartice\": \"4242 4242 4242 4242\",\n  \"imetnik\": \"Ana Novak\",\n  \"veljavnost\": \"12/30\",\n  \"cvc\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Plačilo neobstoječe rezervacije (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Rezervacija ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/placila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervacijaId\": 999999,\n  \"stevilkaKartice\": \"4242 4242 4242 4242\",\n  \"imetnik\": \"Ana Novak\",\n  \"veljavnost\": \"12/30\",\n  \"cvc\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Odjava Ane po plačilu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava upravljalca za plačila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Plačilo tuje rezervacije (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Rezervacija ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/placila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rezervacijaId\": {{rezervacijaD}},\n  \"stevilkaKartice\": \"4242 4242 4242 4242\",\n  \"imetnik\": \"Ana Novak\",\n  \"veljavnost\": \"12/30\",\n  \"cvc\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upravljalec ne vidi Aninih plačil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Plačila rezervacije D niso na seznamu\", () => {",
+                  "    const d = Number(pm.collectionVariables.get(\"rezervacijaD\"));",
+                  "    pm.expect(pm.response.json().map(p => p.rezervacijaId)).to.not.include(d);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/placila"
+          }
+        },
+        {
+          "name": "Odjava upravljalca po plačilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava Ane za preklic plačane rezervacije",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ana prekliče plačano rezervacijo D",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/{{rezervacijaD}}"
+          }
+        },
+        {
+          "name": "Odjava Ane po plačilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Plačila brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/placila"
           }
         }
       ]

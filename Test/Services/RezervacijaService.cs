@@ -212,6 +212,7 @@ namespace Test.Services
 
             return new MojeRezervacijeViewModel
             {
+                Placane = await PlacilaService.PlaceneAsync(_db, rezervacije.Select(r => r.Id).ToList()),
                 Prihajajoce = prihajajoce.OrderBy(r => r.Zacetek).ToList(),
                 Zakljucene = rezervacije.Except(prihajajoce).OrderByDescending(r => r.Zacetek).ToList(),
                 Obvestila = obvestila

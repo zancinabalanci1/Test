@@ -18,9 +18,14 @@
         <h1 class="h3 mb-0">Moje rezervacije</h1>
         <p class="text-muted mb-0">Pregled vaših prihajajočih in preteklih rezervacij.</p>
     </div>
-    <a class="btn btn-primary" asp-controller="Prostori" asp-action="Index">
-        <i class="bi bi-plus-lg"></i> Nova rezervacija
-    </a>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="Placila" asp-action="Index">
+            <i class="bi bi-credit-card"></i> Moja plačila
+        </a>
+        <a class="btn btn-primary" asp-controller="Prostori" asp-action="Index">
+            <i class="bi bi-plus-lg"></i> Nova rezervacija
+        </a>
+    </div>
 </div>
 
 @if (!string.IsNullOrEmpty(sporocilo))
@@ -90,9 +95,21 @@ else
                                     <div class="small text-muted">@r.SportniProstor?.Mesto</div>
                                 </td>
                                 <td>@Termin(r)</td>
-                                <td>@r.Cena.ToString("0.##") €</td>
+                                <td>
+                                    @r.Cena.ToString("0.##") €
+                                    @if (Model.Placane.Contains(r.Id))
+                                    {
+                                        <span class="badge text-bg-success ms-1"><i class="bi bi-check2"></i> Plačano</span>
+                                    }
+                                </td>
                                 <td><span class="badge @r.Status.BarvaZnacke()">@r.Status.Opis()</span></td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap">
+                                    @if (!Model.Placane.Contains(r.Id) && r.Cena > 0)
+                                    {
+                                        <a class="btn btn-sm btn-success" asp-controller="Placila" asp-action="Placaj" asp-route-id="@r.Id">
+                                            <i class="bi bi-credit-card"></i> Plačaj
+                                        </a>
+                                    }
                                     <form asp-action="Preklici" asp-route-id="@r.Id" method="post" class="d-inline"
                                           onsubmit="return confirm('Ali res želite preklicati rezervacijo #@r.Id (@Termin(r))?');">
                                         <button type="submit" class="btn btn-sm btn-outline-danger">

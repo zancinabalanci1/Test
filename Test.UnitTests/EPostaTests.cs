@@ -67,7 +67,7 @@ namespace Test.UnitTests
                 "Ura: 10:00–12:00 (2 uri)\n" +
                 "Status: Potrjena\n" +
                 "Cena: 160 €\n" +
-                "Plačilo: plačilo vnaprej ni bilo zahtevano – znesek 160 € poravnate ob prihodu.\n\n" +
+                "Plačilo: še ni plačano – znesek 160 € lahko plačate spletno (Moje rezervacije) ali ob prihodu.\n\n" +
                 "Rezervacije lahko kadarkoli pregledate v aplikaciji pod »Moje rezervacije«.\n\n" +
                 "Lep pozdrav,\nekipa ŠportRezerviraj",
                 e.Besedilo);

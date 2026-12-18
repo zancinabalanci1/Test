@@ -473,6 +473,13 @@ namespace Test.UnitTests
             Assert.AreEqual("Konec blokade mora biti za začetkom.", obrnjena.Single().ErrorMessage);
             Assert.AreEqual(nameof(BlokadaPodatki.Konec), obrnjena.Single().MemberNames.Single());
 
+            Assert.AreEqual("Konec blokade je obvezen.",
+                Napake(new BlokadaPodatki { Zacetek = Jutri, Razlog = "Turnir" }).Single().ErrorMessage);
+
+            // Validate neposredno: brez začetka ali konca ne javi napake (to naredi [Required]).
+            Assert.IsEmpty(new BlokadaPodatki { Konec = Jutri }.Validate(new ValidationContext(new object())));
+            Assert.IsEmpty(new BlokadaPodatki { Zacetek = Jutri }.Validate(new ValidationContext(new object())));
+
             var prazna = Napake(new BlokadaPodatki());
             CollectionAssert.AreEquivalent(
                 new[] { "Začetek blokade je obvezen.", "Konec blokade je obvezen.", "Razlog blokade je obvezen." },

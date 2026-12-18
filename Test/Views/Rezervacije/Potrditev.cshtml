@@ -40,7 +40,7 @@
                     <dt class="col-sm-4">Skupna cena</dt>
                     <dd class="col-sm-8">
                         <strong>@Model.Cena.ToString("0.##") €</strong>
-                        <span class="text-muted small">(ta znesek boste plačali)</span>
+                        <span class="text-muted small">(znesek za plačilo)</span>
                     </dd>
 
                     <dt class="col-sm-4">Status</dt>
@@ -51,6 +51,15 @@
                     Potrdilo z vsemi podatki smo poslali na @User.Identity?.Name.
                     <a asp-controller="EPosta" asp-action="Index">Odpri e-pošto</a>
                 </div>
+                @if (Model.Cena > 0)
+                {
+                    <div class="d-grid mt-3">
+                        <a class="btn btn-success" asp-controller="Placila" asp-action="Placaj" asp-route-id="@Model.Id">
+                            <i class="bi bi-credit-card"></i> Plačaj zdaj spletno (@EPostaBesedila.Znesek(Model.Cena))
+                        </a>
+                        <div class="form-text text-center">Lahko plačate tudi pozneje v »Moje rezervacije« ali ob prihodu.</div>
+                    </div>
+                }
             </div>
             <div class="card-footer bg-white border-0 d-flex flex-wrap gap-2 justify-content-center pb-4">
                 <a class="btn btn-primary" asp-action="Koledar" asp-route-id="@prostor.Id">
