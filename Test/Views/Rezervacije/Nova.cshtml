@@ -48,6 +48,10 @@
                         }
                     </select>
                 </div>
+                <p class="mb-2">
+                    Osnovna cena: <strong>@Model.Prostor.CenaNaUro.ToString("0.##") € / uro</strong>.
+                    Skupna cena za izbrano trajanje je izpisana zgoraj in bo enaka tudi ob plačilu.
+                </p>
                 <p class="small text-muted mb-0">
                     <i class="bi bi-info-circle"></i>
                     Najdaljše dovoljeno trajanje za ta prostor je @SlovenskaBesedila.Ure(Model.Prostor.NajdaljseTrajanjeUr).

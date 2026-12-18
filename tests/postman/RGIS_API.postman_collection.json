@@ -75,6 +75,10 @@
       "value": ""
     },
     {
+      "key": "cenaA",
+      "value": ""
+    },
+    {
       "key": "terminB",
       "value": ""
     },
@@ -1560,6 +1564,119 @@
           }
         },
         {
+          "name": "Izračun cene pred rezervacijo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Termini relativno na današnji dan, da testi delujejo vsak dan (ura 10:00 je znotraj delovnega časa dvorane Lent).",
+                  "const termin = (dni, ura) => {",
+                  "    const d = new Date();",
+                  "    d.setDate(d.getDate() + dni);",
+                  "    const p = n => String(n).padStart(2, '0');",
+                  "    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(ura)}:00:00`;",
+                  "};",
+                  "pm.collectionVariables.set(\"terminA\", termin(10, 10));",
+                  "pm.collectionVariables.set(\"terminB\", termin(11, 10));",
+                  "pm.collectionVariables.set(\"terminPretekli\", termin(-1, 10));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Osnovna cena dvorane Lent je 80 € na uro\", () => pm.expect(c.cenaNaUro).to.equal(80));",
+                  "pm.test(\"Skupna cena za 2 uri je 160 €\", () => { pm.expect(c.ure).to.equal(2); pm.expect(c.skupaj).to.equal(160); });",
+                  "pm.test(\"Cena je razčlenjena po urah\", () => {",
+                  "    pm.expect(c.postavke).to.have.lengthOf(2);",
+                  "    c.postavke.forEach(p => pm.expect(p.cena).to.equal(80));",
+                  "});",
+                  "pm.collectionVariables.set(\"cenaA\", c.skupaj);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/cena?prostorId={{lentId}}&zacetek={{terminA}}&trajanjeUr=2"
+          }
+        },
+        {
+          "name": "Izračun cene – predolgo trajanje (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo o najdaljšem trajanju\", () => pm.expect(pm.response.json().title).to.include(\"Najdaljše dovoljeno trajanje\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/cena?prostorId={{lentId}}&zacetek={{terminA}}&trajanjeUr=9"
+          }
+        },
+        {
+          "name": "Izračun cene – neobstoječ prostor (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo\", () => pm.expect(pm.response.json().title).to.equal(\"Izbrani športni prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/cena?prostorId=999999&zacetek={{terminA}}&trajanjeUr=1"
+          }
+        },
+        {
+          "name": "Izračun cene brez začetka (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka za začetek\", () => pm.expect(kljuciNapak).to.include(\"zacetek\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/cena?prostorId={{lentId}}&trajanjeUr=1"
+          }
+        },
+        {
           "name": "Oddaj rezervacijo (2 uri)",
           "event": [
             {
@@ -1609,6 +1726,7 @@
                   "pm.test(\"Trajanje je 2 uri\", () => {",
                   "    pm.expect(new Date(r.konec) - new Date(r.zacetek)).to.equal(2 * 60 * 60 * 1000);",
                   "});",
+                  "pm.test(\"Cena je enaka izračunu pred rezervacijo\", () => pm.expect(r.cena).to.equal(Number(pm.collectionVariables.get(\"cenaA\"))));",
                   "pm.collectionVariables.set(\"rezervacijaA\", r.id);"
                 ]
               }
@@ -2332,6 +2450,7 @@
                   "    pm.expect(a.status).to.equal(\"Potrjena\");",
                   "    pm.expect(a.statusOpis).to.equal(\"Potrjena\");",
                   "});",
+                  "pm.test(\"Cena po potrditvi je enaka ceni ob oddaji\", () => pm.expect(a.cena).to.equal(Number(pm.collectionVariables.get(\"cenaA\"))));",
                   "pm.test(\"Zavrnjena je v zgodovini z razlogom\", () => {",
                   "    pm.expect(b.status).to.equal(\"Zavrnjena\");",
                   "    pm.expect(b.razlogZavrnitve).to.include(\"šolsko tekmovanje\");",

@@ -1,0 +1,978 @@
+{
+  "info": {
+    "_postman_id": "0c02cc00-36d0-5a7b-8978-5ae459c0ef2b",
+    "name": "RGIS – Demo scenarij",
+    "description": "Zahtevki v vrstnem redu zgodbe za predstavitev: prijava, pregled prostorov in prostih terminov, rezervacija, potrditev upravljalca, status in obvestila, preklic ter upravljanje prostorov. Vsak korak pošlji s Send po vrsti ali celo zbirko poženi v Runnerju. Zbirko lahko poženeš večkrat, ker se rezervacija na koncu prekliče in prostor izbriše.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Termin za demo: čez 14 dni ob 18:00 (izračuna se pred vsakim zahtevkom).",
+          "const d = new Date();",
+          "d.setDate(d.getDate() + 14);",
+          "const p = n => String(n).padStart(2, '0');",
+          "const dan = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;",
+          "pm.collectionVariables.set(\"demoDan\", dan);",
+          "pm.collectionVariables.set(\"demoTermin\", dan + \"T18:00:00\");"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1 Uporabnica Ana poišče prostor in ga rezervira",
+      "description": "Ana se prijavi, pregleda prostore in proste termine, rezervira dvorano Lent in vidi rezervacijo ter obvestilo.",
+      "item": [
+        {
+          "name": "01 Aplikacija deluje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Aplikacija je zdrava\", () => pm.expect(pm.response.text()).to.include(\"Healthy\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Preverimo, da API teče, preden začnemo."
+          }
+        },
+        {
+          "name": "02 Prijava uporabnice Ane",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prijavljen je pravi uporabnik\", () => pm.expect(pm.response.json().email).to.equal(pm.collectionVariables.get(\"emailUporabnik\")));",
+                  "pm.test(\"Strežnik nastavi piškotek\", () => pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ana se prijavi z e-pošto in geslom; strežnik vrne piškotek, ki ga Postman pošilja naprej."
+          }
+        },
+        {
+          "name": "03 Kdo je prijavljen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prijavljena je Ana z vlogo Uporabnik\", () => { const j = pm.response.json(); pm.expect(j.ime).to.equal(\"Ana\"); pm.expect(j.vloge).to.include(\"Uporabnik\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/jaz",
+            "description": "Strežnik iz piškotka prepozna uporabnika in njegove vloge."
+          }
+        },
+        {
+          "name": "04 Pregled vseh prostorov",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const prostori = pm.response.json();",
+                  "pm.test(\"Seznam ni prazen\", () => pm.expect(prostori).to.be.an(\"array\").that.is.not.empty);",
+                  "const lent = prostori.find(p => p.naziv === \"Športna dvorana Lent\");",
+                  "pm.test(\"Na seznamu je Športna dvorana Lent\", () => pm.expect(lent).to.not.be.undefined);",
+                  "pm.collectionVariables.set(\"lentId\", lent.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori",
+            "description": "Javni seznam aktivnih prostorov. Id dvorane Lent shranimo v spremenljivko lentId."
+          }
+        },
+        {
+          "name": "05 Iskanje dvoran v Mariboru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vse so športne dvorane v Mariboru\", () => pm.response.json().forEach(p => { pm.expect(p.mesto).to.equal(\"Maribor\"); pm.expect(p.tip).to.equal(\"SportnaDvorana\"); }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?mesto=Maribor&tip=SportnaDvorana",
+            "description": "Filtra po mestu in vrsti prostora (US-07)."
+          }
+        },
+        {
+          "name": "06 Podrobnosti dvorane Lent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Cena 80 € na uro, do 300 oseb\", () => { pm.expect(p.cenaNaUro).to.equal(80); pm.expect(p.kapaciteta).to.equal(300); });",
+                  "pm.test(\"Odprto od 08:00 do 23:00\", () => { pm.expect(p.delovniCasOd).to.equal(\"08:00:00\"); pm.expect(p.delovniCasDo).to.equal(\"23:00:00\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{lentId}}",
+            "description": "Podrobnosti prostora pred rezervacijo (US-08)."
+          }
+        },
+        {
+          "name": "07 Prost termin čez 14 dni ob 18:00",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const idji = pm.response.json().map(p => p.id);",
+                  "pm.test(\"Dvorana Lent JE med prostimi\", () => pm.expect(idji).to.include(Number(pm.collectionVariables.get(\"lentId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?prostDne={{demoDan}}&prostOb=18",
+            "description": "Filter po razpoložljivosti (US-07): prostori, ki imajo takrat prost termin. Datum izračuna skripta zbirke."
+          }
+        },
+        {
+          "name": "08 Rezervacija dvorane za 2 uri",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Rezervacija čaka na potrditev\", () => { pm.expect(r.status).to.equal(\"NeObdelana\"); pm.expect(r.prostor).to.equal(\"Športna dvorana Lent\"); });",
+                  "pm.test(\"Glava Location kaže na novo rezervacijo\", () => pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/rezervacije/\" + r.id));",
+                  "pm.collectionVariables.set(\"demoRezervacija\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"zacetek\": \"{{demoTermin}}\",\n  \"trajanjeUr\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ana rezervira 18:00–20:00 (US-12). Id rezervacije shranimo v demoRezervacija. Če vrne 409, je termin ostal zaseden od prejšnjega demota: pošlji korak 24 (kot Ana) in ponovi."
+          }
+        },
+        {
+          "name": "09 Isti termin še enkrat (zaščita)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo, da je termin zaseden\", () => pm.expect(pm.response.json().title).to.include(\"že zaseden\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"zacetek\": \"{{demoTermin}}\",\n  \"trajanjeUr\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Dvojne rezervacije istega termina ni mogoče oddati."
+          }
+        },
+        {
+          "name": "10 Termin zdaj ni več prost",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const idji = pm.response.json().map(p => p.id);",
+                  "pm.test(\"Dvorana Lent NI med prostimi\", () => pm.expect(idji).to.not.include(Number(pm.collectionVariables.get(\"lentId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?prostDne={{demoDan}}&prostOb=18",
+            "description": "Isti filter kot v koraku 07: Lent zdaj izpade, ker je termin rezerviran."
+          }
+        },
+        {
+          "name": "11 Moje rezervacije",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json().prihajajoce.find(x => x.id === Number(pm.collectionVariables.get(\"demoRezervacija\")));",
+                  "pm.test(\"Nova rezervacija je med prihajajočimi in čaka na potrditev\", () => pm.expect(r.status).to.equal(\"NeObdelana\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/moje",
+            "description": "Pregled lastnih rezervacij (US-15, US-10)."
+          }
+        },
+        {
+          "name": "12 Obvestilo o oddaji",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const o = pm.response.json().find(x => x.rezervacijaId === Number(pm.collectionVariables.get(\"demoRezervacija\")) && x.vrsta === \"Oddana\");",
+                  "pm.test(\"Obvestilo »Oddana« za to rezervacijo obstaja\", () => pm.expect(o).to.not.be.undefined);",
+                  "pm.test(\"Obvestilo ima naslov in besedilo\", () => { pm.expect(o.naslov).to.not.be.empty; pm.expect(o.besedilo).to.include(\"Športna dvorana Lent\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila",
+            "description": "Ob oddaji rezervacije Ana dobi obvestilo (US-16)."
+          }
+        },
+        {
+          "name": "13 Ana ne more potrditi rezervacije",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 Forbidden\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/{{demoRezervacija}}/potrditev",
+            "description": "Potrjuje lahko samo upravljalec ali administrator."
+          }
+        },
+        {
+          "name": "14 Odjava Ane",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava",
+            "description": "Odjava izbriše piškotek; naslednji zahtevki so spet brez prijave."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Upravljalec Marko potrdi rezervacijo",
+      "description": "Marko upravlja dvorano Lent: vidi čakajoče rezervacije in Anino potrdi (US-24).",
+      "item": [
+        {
+          "name": "15 Prijava upravljalca Marka",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prijavljen je pravi uporabnik\", () => pm.expect(pm.response.json().email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\")));",
+                  "pm.test(\"Strežnik nastavi piškotek\", () => pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Marko ima vlogo Upravljalec in upravlja vse demo prostore."
+          }
+        },
+        {
+          "name": "16 Čakajoče rezervacije",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json().find(x => x.id === Number(pm.collectionVariables.get(\"demoRezervacija\")));",
+                  "pm.test(\"Anina rezervacija je med čakajočimi\", () => { pm.expect(r.uporabnik).to.equal(\"Ana Novak\"); pm.expect(r.prostor).to.equal(\"Športna dvorana Lent\"); });",
+                  "pm.test(\"Cena je 2 uri × 80 € = 160 €\", () => pm.expect(r.cena).to.equal(160));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/upravljalec",
+            "description": "Seznam rezervacij Markovih prostorov, ki čakajo na odločitev."
+          }
+        },
+        {
+          "name": "17 Potrditev rezervacije",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sporočilo o potrditvi\", () => pm.expect(pm.response.json().sporocilo).to.include(\"je potrjena\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/{{demoRezervacija}}/potrditev",
+            "description": "Marko potrdi rezervacijo; Ana dobi obvestilo."
+          }
+        },
+        {
+          "name": "18 Odjava Marka",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava",
+            "description": "Odjava izbriše piškotek; naslednji zahtevki so spet brez prijave."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Ana vidi potrditev in rezervacijo prekliče",
+      "description": "Ana vidi spremenjen status in obvestilo, nato rezervacijo prekliče in termin se sprosti.",
+      "item": [
+        {
+          "name": "19 Ponovna prijava Ane",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prijavljen je pravi uporabnik\", () => pm.expect(pm.response.json().email).to.equal(pm.collectionVariables.get(\"emailUporabnik\")));",
+                  "pm.test(\"Strežnik nastavi piškotek\", () => pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ana se znova prijavi."
+          }
+        },
+        {
+          "name": "20 Status je Potrjena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json().prihajajoce.find(x => x.id === Number(pm.collectionVariables.get(\"demoRezervacija\")));",
+                  "pm.test(\"Rezervacija je potrjena\", () => pm.expect(r.status).to.equal(\"Potrjena\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/moje",
+            "description": "Status rezervacije se je spremenil (US-10)."
+          }
+        },
+        {
+          "name": "21 Obvestilo o potrditvi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const o = pm.response.json().find(x => x.rezervacijaId === Number(pm.collectionVariables.get(\"demoRezervacija\")) && x.vrsta === \"Potrjena\");",
+                  "pm.test(\"Obvestilo »Potrjena« za to rezervacijo obstaja\", () => pm.expect(o).to.not.be.undefined);",
+                  "pm.test(\"Obvestilo ima naslov in besedilo\", () => { pm.expect(o.naslov).to.not.be.empty; pm.expect(o.besedilo).to.include(\"Športna dvorana Lent\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila",
+            "description": "Ana dobi obvestilo, da je upravljalec potrdil rezervacijo (US-16)."
+          }
+        },
+        {
+          "name": "22 Število neprebranih obvestil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vsaj eno neprebrano obvestilo\", () => pm.expect(pm.response.json().stevilo).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/neprebrana",
+            "description": "To število prikazuje zvonček v meniju spletne strani."
+          }
+        },
+        {
+          "name": "23 Označi vsa obvestila kot prebrana",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vrne število označenih\", () => pm.expect(pm.response.json().stevilo).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila/prebrana"
+          }
+        },
+        {
+          "name": "24 Preklic rezervacije",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/{{demoRezervacija}}",
+            "description": "Ana prekliče rezervacijo (US-14); termin se sprosti."
+          }
+        },
+        {
+          "name": "25 Termin je spet prost",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const idji = pm.response.json().map(p => p.id);",
+                  "pm.test(\"Dvorana Lent JE med prostimi\", () => pm.expect(idji).to.include(Number(pm.collectionVariables.get(\"lentId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?prostDne={{demoDan}}&prostOb=18",
+            "description": "Po preklicu je Lent spet med prostimi."
+          }
+        },
+        {
+          "name": "26 Obvestilo o preklicu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const o = pm.response.json().find(x => x.rezervacijaId === Number(pm.collectionVariables.get(\"demoRezervacija\")) && x.vrsta === \"Preklicana\");",
+                  "pm.test(\"Obvestilo »Preklicana« za to rezervacijo obstaja\", () => pm.expect(o).to.not.be.undefined);",
+                  "pm.test(\"Obvestilo ima naslov in besedilo\", () => { pm.expect(o.naslov).to.not.be.empty; pm.expect(o.besedilo).to.include(\"Športna dvorana Lent\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/obvestila"
+          }
+        },
+        {
+          "name": "27 Odjava Ane",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava",
+            "description": "Odjava izbriše piškotek; naslednji zahtevki so spet brez prijave."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 Upravljalec doda, uredi in izbriše prostor",
+      "description": "Marko upravlja svoje prostore prek REST API-ja (US-20, US-21).",
+      "item": [
+        {
+          "name": "28 Prijava upravljalca Marka",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prijavljen je pravi uporabnik\", () => pm.expect(pm.response.json().email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\")));",
+                  "pm.test(\"Strežnik nastavi piškotek\", () => pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Za urejanje prostorov je potrebna vloga Upravljalec."
+          }
+        },
+        {
+          "name": "29 Dodaj nov prostor",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"demoNaziv\", \"Demo telovadnica \" + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Prostor je shranjen z vnesenimi podatki\", () => { pm.expect(p.naziv).to.equal(pm.collectionVariables.get(\"demoNaziv\")); pm.expect(p.cenaNaUro).to.equal(20); });",
+                  "pm.collectionVariables.set(\"demoProstorId\", p.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"{{demoNaziv}}\",\n  \"opis\": \"Prostor za demo zagovor.\",\n  \"naslov\": \"Smetanova ulica 17\",\n  \"mesto\": \"Maribor\",\n  \"tip\": \"Telovadnica\",\n  \"kapaciteta\": 30,\n  \"cenaNaUro\": 20,\n  \"delovniCasOd\": \"08:00:00\",\n  \"delovniCasDo\": \"22:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Marko doda prostor; Id shranimo v demoProstorId."
+          }
+        },
+        {
+          "name": "30 Neveljaven prostor (validacija)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Seznam napak po poljih\", () => pm.expect(pm.response.json().errors).to.be.an(\"object\").that.is.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"opis\": \"Manjkajo obvezni podatki\",\n  \"kapaciteta\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Brez naziva, naslova in mesta ter s kapaciteto 0 API vrne napake validacije."
+          }
+        },
+        {
+          "name": "31 Uredi prostor (nova cena)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Cena je zdaj 25 €\", () => pm.expect(pm.response.json().cenaNaUro).to.equal(25));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{demoProstorId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"{{demoNaziv}}\",\n  \"opis\": \"Prostor za demo zagovor.\",\n  \"naslov\": \"Smetanova ulica 17\",\n  \"mesto\": \"Maribor\",\n  \"tip\": \"Telovadnica\",\n  \"kapaciteta\": 30,\n  \"cenaNaUro\": 25,\n  \"delovniCasOd\": \"08:00:00\",\n  \"delovniCasDo\": \"22:00:00\",\n  \"najdaljseTrajanjeUr\": 2,\n  \"slikaUrl\": null,\n  \"aktiven\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "32 Izbriši prostor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 No Content\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{demoProstorId}}"
+          }
+        },
+        {
+          "name": "33 Izbrisan prostor ne obstaja več",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo\", () => pm.expect(pm.response.json().title).to.equal(\"Prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{demoProstorId}}"
+          }
+        },
+        {
+          "name": "34 Odjava Marka",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava",
+            "description": "Odjava izbriše piškotek; naslednji zahtevki so spet brez prijave."
+          }
+        },
+        {
+          "name": "35 Brez prijave ni dostopa do rezervacij",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401 Unauthorized\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/moje",
+            "description": "Po odjavi API zavrne zahtevke, ki potrebujejo prijavo."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5001"
+    },
+    {
+      "key": "geslo",
+      "value": "Demo1234"
+    },
+    {
+      "key": "emailUporabnik",
+      "value": "uporabnik@demo.si"
+    },
+    {
+      "key": "emailUpravljalec",
+      "value": "upravljalec@demo.si"
+    },
+    {
+      "key": "lentId",
+      "value": ""
+    },
+    {
+      "key": "demoDan",
+      "value": ""
+    },
+    {
+      "key": "demoTermin",
+      "value": ""
+    },
+    {
+      "key": "demoRezervacija",
+      "value": ""
+    },
+    {
+      "key": "demoNaziv",
+      "value": ""
+    },
+    {
+      "key": "demoProstorId",
+      "value": ""
+    }
+  ]
+}

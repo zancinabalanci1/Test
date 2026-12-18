@@ -13,11 +13,25 @@ namespace Test.ViewModels
         DateTime Konec,
         StatusRezervacije Status,
         string StatusOpis,
-        string? RazlogZavrnitve)
+        string? RazlogZavrnitve,
+        decimal Cena)
     {
         public static RezervacijaDto Iz(Rezervacija r) => new(
             r.Id, r.SportniProstorId, r.SportniProstor?.Naziv ?? string.Empty, r.Zacetek, r.Konec,
-            r.Status, r.Status.Opis(), r.RazlogZavrnitve);
+            r.Status, r.Status.Opis(), r.RazlogZavrnitve, r.Cena);
+    }
+
+    // Izračun cene termina (GET /api/rezervacije/cena, US-30).
+    public record IzracunCeneDto(
+        int ProstorId,
+        string Prostor,
+        decimal CenaNaUro,
+        int Ure,
+        decimal Skupaj,
+        IReadOnlyList<PostavkaCene> Postavke)
+    {
+        public static IzracunCeneDto Iz(SportniProstor p, IzracunCene izracun) =>
+            new(p.Id, p.Naziv, izracun.CenaNaUro, izracun.Ure, izracun.Skupaj, izracun.Postavke);
     }
 
     // Rezervacije prijavljenega uporabnika (GET /api/rezervacije/moje).

@@ -52,6 +52,9 @@ namespace Test.UnitTests
 
             public Task<Rezervacija?> PridobiAsync(int id) => Task.FromResult(ObstojecaRezervacija);
 
+            public Task<RezultatIzracunaCene> IzracunajCenoAsync(int prostorId, DateTime zacetek, int trajanjeUr) =>
+                throw new NotSupportedException();
+
             public MojeRezervacijeViewModel MojeRezervacije { get; } = new();
             public string? ZahtevaniUporabnik { get; private set; }
             public RezultatRezervacije RezultatPreklica { get; set; } = RezultatRezervacije.Neuspesno("Rezervacija ne obstaja.");

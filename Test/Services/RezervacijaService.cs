@@ -133,6 +133,7 @@ namespace Test.Services
                 Zacetek = zacetek,
                 Konec = konec,
                 Status = StatusRezervacije.NeObdelana,
+                Cena = Cenik.Izracunaj(prostor, zacetek, trajanjeUr).Skupaj,
                 Ustvarjeno = _cas.GetUtcNow().UtcDateTime,
                 SportniProstor = prostor
             };
@@ -145,6 +146,22 @@ namespace Test.Services
             await _db.SaveChangesAsync();
 
             return RezultatRezervacije.Uspesno(rezervacija);
+        }
+
+        public async Task<RezultatIzracunaCene> IzracunajCenoAsync(int prostorId, DateTime zacetek, int trajanjeUr)
+        {
+            var prostor = await _db.SportniProstori
+                .AsNoTracking()
+                .FirstOrDefaultAsync(p => p.Id == prostorId && p.Aktiven);
+            if (prostor is null)
+            {
+                return new RezultatIzracunaCene(null, null, NeobstojecProstor);
+            }
+
+            var napaka = PreveriTermin(prostor, zacetek, trajanjeUr, Zdaj);
+            return napaka is null
+                ? new RezultatIzracunaCene(prostor, Cenik.Izracunaj(prostor, zacetek, trajanjeUr), null)
+                : new RezultatIzracunaCene(prostor, null, napaka);
         }
 
         public async Task<Rezervacija?> PridobiAsync(int id)

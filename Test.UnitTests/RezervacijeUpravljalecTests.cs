@@ -77,6 +77,11 @@ namespace Test.UnitTests
 
             public Task<Rezervacija?> PridobiAsync(int id) => throw new NotSupportedException();
 
+            public RezultatIzracunaCene Izracun { get; set; } = new(null, null, RezervacijaService.NeobstojecProstor);
+
+            public Task<RezultatIzracunaCene> IzracunajCenoAsync(int prostorId, DateTime zacetek, int trajanjeUr) =>
+                Task.FromResult(Izracun);
+
             public Task<MojeRezervacijeViewModel> PridobiMojeRezervacijeAsync(string uporabnikId)
             {
                 PrejetiUporabnik = uporabnikId;

@@ -31,7 +31,8 @@ namespace Test.UnitTests
                 UporabnikId = uporabnik,
                 Zacetek = Zdaj.AddDays(cezDni),
                 Konec = Zdaj.AddDays(cezDni).AddHours(ure),
-                Status = status
+                Status = status,
+                Cena = ure * prostor.CenaNaUro
             };
             baza.Kontekst.Rezervacije.Add(rezervacija);
             baza.Kontekst.SaveChanges();

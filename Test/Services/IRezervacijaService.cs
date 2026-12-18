@@ -11,6 +11,9 @@ namespace Test.Services
         public static RezultatRezervacije Neuspesno(string napaka) => new(false, napaka, null);
     }
 
+    // Cena termina ali razlog, zakaj ga ni mogoče rezervirati (US-30).
+    public record RezultatIzracunaCene(SportniProstor? Prostor, IzracunCene? Izracun, string? Napaka);
+
     // Poslovna logika terminov in rezervacij.
     public interface IRezervacijaService
     {
@@ -22,6 +25,9 @@ namespace Test.Services
 
         // Ustvari rezervacijo za eno ali več ur (US-12, US-18, US-19).
         Task<RezultatRezervacije> UstvariAsync(int prostorId, DateTime zacetek, string uporabnikId, int trajanjeUr = 1);
+
+        // Izračun cene termina pred rezervacijo (US-30).
+        Task<RezultatIzracunaCene> IzracunajCenoAsync(int prostorId, DateTime zacetek, int trajanjeUr);
 
         // Vrne rezervacijo skupaj s prostorom ali null.
         Task<Rezervacija?> PridobiAsync(int id);

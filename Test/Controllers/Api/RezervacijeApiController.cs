@@ -36,6 +36,22 @@ namespace Test.Controllers.Api
                 moje.Zakljucene.Select(r => RezervacijaDto.Iz(r)).ToList()));
         }
 
+        // GET: /api/rezervacije/cena?prostorId=2&zacetek=2026-12-24T10:00:00&trajanjeUr=2
+        [HttpGet("cena")]
+        [AllowAnonymous]
+        public async Task<ActionResult<IzracunCeneDto>> Cena([FromQuery] NovaRezervacijaZahteva zahteva)
+        {
+            var rezultat = await _rezervacije.IzracunajCenoAsync(zahteva.ProstorId, zahteva.Zacetek!.Value, zahteva.TrajanjeUr);
+            if (rezultat.Izracun is not null)
+            {
+                return Ok(IzracunCeneDto.Iz(rezultat.Prostor!, rezultat.Izracun));
+            }
+
+            return Napaka(rezultat.Napaka == RezervacijaService.NeobstojecProstor
+                ? StatusCodes.Status404NotFound
+                : StatusCodes.Status400BadRequest, rezultat.Napaka!);
+        }
+
         // POST: /api/rezervacije   { "prostorId": 2, "zacetek": "2026-12-24T10:00:00", "trajanjeUr": 2 }
         [HttpPost]
         public async Task<ActionResult<RezervacijaDto>> Ustvari([FromBody] NovaRezervacijaZahteva zahteva)

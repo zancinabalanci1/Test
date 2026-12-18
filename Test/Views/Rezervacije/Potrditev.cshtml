@@ -37,8 +37,11 @@
                     <dt class="col-sm-4">Trajanje</dt>
                     <dd class="col-sm-8">@SlovenskaBesedila.Ure(ure)</dd>
 
-                    <dt class="col-sm-4">Cena</dt>
-                    <dd class="col-sm-8">@((prostor.CenaNaUro * ure).ToString("0.##")) €</dd>
+                    <dt class="col-sm-4">Skupna cena</dt>
+                    <dd class="col-sm-8">
+                        <strong>@Model.Cena.ToString("0.##") €</strong>
+                        <span class="text-muted small">(ta znesek boste plačali)</span>
+                    </dd>
 
                     <dt class="col-sm-4">Status</dt>
                     <dd class="col-sm-8"><span class="badge @Model.Status.BarvaZnacke()">@Model.Status.Opis()</span></dd>

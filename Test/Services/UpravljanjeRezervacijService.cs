@@ -87,7 +87,7 @@ namespace Test.Services
                     r.Konec,
                     r.Status,
                     r.Status.Opis(),
-                    (decimal)(r.Konec - r.Zacetek).TotalHours * r.SportniProstor.CenaNaUro,
+                    r.Cena,
                     r.RazlogZavrnitve);
             }).ToList();
         }

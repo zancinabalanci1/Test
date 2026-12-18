@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Test.Models;
+using Test.Services;
 
 namespace Test.Data
 {
@@ -106,7 +107,8 @@ namespace Test.Data
                     UporabnikId = ana!.Id,
                     Zacetek = zacetek,
                     Konec = zacetek.AddHours(ure),
-                    Status = status
+                    Status = status,
+                    Cena = Cenik.Izracunaj(prostor, zacetek, ure).Skupaj
                 };
             }
 

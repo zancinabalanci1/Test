@@ -39,6 +39,7 @@ namespace Test.Data
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(r => new { r.SportniProstorId, r.Zacetek });
+                entity.Property(r => r.Cena).HasConversion<double>();
             });
 
             builder.Entity<Obvestilo>(entity =>

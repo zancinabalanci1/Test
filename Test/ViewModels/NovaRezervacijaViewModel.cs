@@ -18,6 +18,6 @@ namespace Test.ViewModels
         // Teden v koledarju, s katerega je uporabnik prišel (za gumb Nazaj).
         public DateOnly? Od { get; set; }
 
-        public decimal Cena(int ure) => Prostor.CenaNaUro * ure;
+        public decimal Cena(int ure) => Services.Cenik.Izracunaj(Prostor, Zacetek, ure).Skupaj;
     }
 }

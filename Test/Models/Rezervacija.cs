@@ -24,6 +24,10 @@ namespace Test.Models
         [Display(Name = "Status")]
         public StatusRezervacije Status { get; set; } = StatusRezervacije.NeObdelana;
 
+        // Skupna cena ob oddaji; ostane enaka do plačila, tudi če se cenik spremeni (US-30).
+        [Display(Name = "Cena")]
+        public decimal Cena { get; set; }
+
         [Display(Name = "Ustvarjeno")]
         public DateTime Ustvarjeno { get; set; } = DateTime.UtcNow;
 
