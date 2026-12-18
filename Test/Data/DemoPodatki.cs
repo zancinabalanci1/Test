@@ -51,6 +51,29 @@ namespace Test.Data
 
             await DodeliUpravljalcaAsync(db, uporabniki);
             await DodajDemoRezervacijeAsync(db, uporabniki, cas);
+            DodajDemoBlokado(db, cas);
+        }
+
+        // Prvi prostor je čez 3 dni ob odprtju 2 uri zaprt, da je blokada vidna v koledarju (US-26).
+        private static void DodajDemoBlokado(ApplicationDbContext db, TimeProvider cas)
+        {
+            var prostor = db.SportniProstori.OrderBy(p => p.Id).FirstOrDefault();
+            if (prostor is null || db.BlokadeTerminov.Any())
+            {
+                return;
+            }
+
+            var zacetek = DateOnly.FromDateTime(cas.GetLocalNow().DateTime).AddDays(3).ToDateTime(prostor.DelovniCasOd);
+            db.BlokadeTerminov.Add(new BlokadaTermina
+            {
+                SportniProstorId = prostor.Id,
+                Zacetek = zacetek,
+                Konec = zacetek.AddHours(2),
+                Razlog = "Vzdrževanje parketa",
+                UstvarilId = prostor.UpravljalecId!,
+                Ustvarjeno = cas.GetUtcNow().UtcDateTime
+            });
+            db.SaveChanges();
         }
 
         // Prostori brez upravljalca dobijo demo upravljalca (US-21).

@@ -69,6 +69,8 @@ namespace Test.Controllers.Api
             {
                 RezervacijaService.NeobstojecProstor => StatusCodes.Status404NotFound,
                 RezervacijaService.ZasedenTermin => StatusCodes.Status409Conflict,
+                var n when n!.StartsWith(RezervacijaService.ZacetekBlokiranega, StringComparison.Ordinal) =>
+                    StatusCodes.Status409Conflict,
                 _ => StatusCodes.Status400BadRequest
             };
             return Napaka(status, rezultat.Napaka!);

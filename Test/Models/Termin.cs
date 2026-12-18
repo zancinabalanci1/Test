@@ -5,11 +5,12 @@ namespace Test.Models
     {
         Prost = 0,
         Zaseden = 1,
-        Pretekel = 2
+        Pretekel = 2,
+        Blokiran = 3
     }
 
-    // En termin (časovno okno) v koledarju prostora.
-    public record Termin(DateTime Zacetek, DateTime Konec, StanjeTermina Stanje)
+    // En termin v koledarju; Razlog je izpolnjen pri blokiranem terminu (US-26).
+    public record Termin(DateTime Zacetek, DateTime Konec, StanjeTermina Stanje, string? Razlog = null)
     {
         public bool JeProst => Stanje == StanjeTermina.Prost;
     }

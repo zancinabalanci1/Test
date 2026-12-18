@@ -80,6 +80,7 @@
 <div class="d-flex flex-wrap gap-3 small mb-2">
     <span><span class="legenda legenda-prost"></span> Prosto</span>
     <span><span class="legenda legenda-zaseden"></span> Zasedeno</span>
+    <span><span class="legenda legenda-blokiran"></span> Zaprto (blokiral upravljalec)</span>
     <span><span class="legenda legenda-pretekel"></span> Preteklo</span>
 </div>
 
@@ -126,6 +127,11 @@ else
                                     break;
                                 case StanjeTermina.Zaseden:
                                     <td class="termin-zaseden small">Zasedeno</td>
+                                    break;
+                                case StanjeTermina.Blokiran:
+                                    <td class="termin-blokiran small" title="@termin.Razlog">
+                                        <i class="bi bi-slash-circle"></i> Zaprto
+                                    </td>
                                     break;
                                 default:
                                     <td class="termin-pretekel small">–</td>

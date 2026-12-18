@@ -20,6 +20,8 @@ namespace Test.Data
 
         public DbSet<SlikaProstora> SlikeProstorov => Set<SlikaProstora>();
 
+        public DbSet<BlokadaTermina> BlokadeTerminov => Set<BlokadaTermina>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -60,6 +62,17 @@ namespace Test.Data
                     .WithMany()
                     .HasForeignKey(s => s.SportniProstorId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<BlokadaTermina>(entity =>
+            {
+                // Blokade izbrišemo skupaj s prostorom (US-26).
+                entity.HasOne(b => b.SportniProstor)
+                    .WithMany()
+                    .HasForeignKey(b => b.SportniProstorId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(b => new { b.SportniProstorId, b.Zacetek });
             });
         }
     }

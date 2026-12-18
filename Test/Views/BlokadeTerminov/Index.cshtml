@@ -1,0 +1,109 @@
+@model BlokadeProstoraViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Blokade – " + Model.Prostor.Naziv;
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="UpravljanjeProstorov" asp-action="Index">Moji prostori</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Blokade – @Model.Prostor.Naziv</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-calendar-x"></i> Blokirani termini</h1>
+        <p class="text-muted mb-0">
+            @Model.Prostor.Naziv (@Model.Prostor.DelovniCasOpis) – v blokiranem času rezervacije niso mogoče,
+            uporabniki pa termin v koledarju vidijo kot zaprt.
+        </p>
+    </div>
+    <a asp-controller="Rezervacije" asp-action="Koledar" asp-route-id="@Model.Prostor.Id" class="btn btn-outline-primary">
+        <i class="bi bi-calendar3"></i> Poglej koledar
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h5 mb-3">Blokiraj termin</h2>
+        <form asp-action="Dodaj" asp-route-id="@Model.Prostor.Id" method="post" class="row g-3 align-items-start">
+            <div asp-validation-summary="ModelOnly" class="text-danger col-12"></div>
+            <div class="col-md-3">
+                <label asp-for="Nova.Zacetek" class="form-label fw-semibold"></label>
+                <input asp-for="Nova.Zacetek" type="datetime-local" step="3600" class="form-control" />
+                <span asp-validation-for="Nova.Zacetek" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Nova.Konec" class="form-label fw-semibold"></label>
+                <input asp-for="Nova.Konec" type="datetime-local" step="3600" class="form-control" />
+                <span asp-validation-for="Nova.Konec" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Nova.Razlog" class="form-label fw-semibold"></label>
+                <input asp-for="Nova.Razlog" class="form-control" maxlength="200" placeholder="npr. vzdrževanje parketa" />
+                <span asp-validation-for="Nova.Razlog" class="text-danger small"></span>
+            </div>
+            <div class="col-md-2 d-grid">
+                <label class="form-label d-none d-md-block">&nbsp;</label>
+                <button type="submit" class="btn btn-danger"><i class="bi bi-slash-circle"></i> Blokiraj</button>
+            </div>
+            <div class="col-12 form-text mt-0">
+                Blokada se začne in konča ob polni uri, traja lahko največ @BlokadeTerminovService.NajdaljsaBlokadaDni dni
+                in se ne sme prekrivati z aktivnimi rezervacijami – te najprej zavrnite.
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Blokade.Count == 0)
+{
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bi bi-calendar-check fs-1 d-block mb-2"></i>
+            Prostor nima prihajajočih blokad. Vsi termini v delovnem času so na voljo za rezervacijo.
+        </div>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Čas</th>
+                        <th>Razlog</th>
+                        <th class="text-end"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.Blokade)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@BlokadeTerminovService.Opis(b)</td>
+                            <td>@b.Razlog</td>
+                            <td class="text-end">
+                                <form asp-action="Odstrani" asp-route-id="@Model.Prostor.Id" asp-route-blokadaId="@b.Id" method="post">
+                                    <button type="submit" class="btn btn-outline-success btn-sm">
+                                        <i class="bi bi-unlock"></i> Odstrani blokado
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

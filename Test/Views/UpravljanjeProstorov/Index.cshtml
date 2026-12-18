@@ -78,6 +78,9 @@ else
                                 <a asp-controller="SlikeProstorov" asp-action="Index" asp-route-id="@p.Id" class="btn btn-outline-secondary btn-sm">
                                     <i class="bi bi-images"></i> Fotografije
                                 </a>
+                                <a asp-controller="BlokadeTerminov" asp-action="Index" asp-route-id="@p.Id" class="btn btn-outline-secondary btn-sm">
+                                    <i class="bi bi-calendar-x"></i> Blokade
+                                </a>
                                 <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal"
                                         data-bs-target="#izbrisi-@p.Id">
                                     <i class="bi bi-trash"></i> Izbriši

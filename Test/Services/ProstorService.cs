@@ -65,9 +65,11 @@ namespace Test.Services
                 var zdaj = Zdaj;
                 var dan = iskanje.ProstDne ?? DateOnly.FromDateTime(zdaj);
                 var kandidati = rezultat.ToList();
-                var zasedeno = await AktivneRezervacijeAsync(kandidati.Select(p => p.Id).ToList(), dan, dan.AddDays(1));
+                var idji = kandidati.Select(p => p.Id).ToList();
+                var zasedeno = await AktivneRezervacijeAsync(idji, dan, dan.AddDays(1));
+                var blokade = await BlokadeAsync(idji, dan, dan.AddDays(1));
 
-                rezultat = kandidati.Where(p => ProstiTermini(p, dan, zasedeno, zdaj)
+                rezultat = kandidati.Where(p => ProstiTermini(p, dan, zasedeno, blokade, zdaj)
                     .Any(t => iskanje.ProstOb is null || t.Hour == iskanje.ProstOb));
             }
 
@@ -106,11 +108,13 @@ namespace Test.Services
 
             var zdaj = Zdaj;
             var danes = DateOnly.FromDateTime(zdaj);
-            var zasedeno = await AktivneRezervacijeAsync([prostor.Id], danes, danes.AddDays(RazpolozljivostProstora.DniVnaprej));
+            var konec = danes.AddDays(RazpolozljivostProstora.DniVnaprej);
+            var zasedeno = await AktivneRezervacijeAsync([prostor.Id], danes, konec);
+            var blokade = await BlokadeAsync([prostor.Id], danes, konec);
 
-            var prostiDanes = ProstiTermini(prostor, danes, zasedeno, zdaj).Count();
+            var prostiDanes = ProstiTermini(prostor, danes, zasedeno, blokade, zdaj).Count();
             var prvi = Enumerable.Range(0, RazpolozljivostProstora.DniVnaprej)
-                .SelectMany(i => ProstiTermini(prostor, danes.AddDays(i), zasedeno, zdaj))
+                .SelectMany(i => ProstiTermini(prostor, danes.AddDays(i), zasedeno, blokade, zdaj))
                 .Select(t => (DateTime?)t)
                 .FirstOrDefault();
 
@@ -131,12 +135,18 @@ namespace Test.Services
                 .ToListAsync();
         }
 
-        // Začetki prostih enournih terminov prostora na dan, ki se še niso začeli.
+        // Blokade izbranih prostorov v obdobju [od, do) (US-26).
+        private Task<List<BlokadaTermina>> BlokadeAsync(List<int> prostorIdji, DateOnly od, DateOnly doo) =>
+            BlokadeTerminovService.PrekrivajoceAsync(
+                _db, prostorIdji, od.ToDateTime(TimeOnly.MinValue), doo.ToDateTime(TimeOnly.MinValue));
+
+        // Začetki prostih (nezasedenih in neblokiranih) enournih terminov, ki se še niso začeli.
         private static IEnumerable<DateTime> ProstiTermini(
-            SportniProstor prostor, DateOnly dan, List<Rezervacija> zasedeno, DateTime zdaj) =>
+            SportniProstor prostor, DateOnly dan, List<Rezervacija> zasedeno, List<BlokadaTermina> blokade, DateTime zdaj) =>
             RezervacijaService.TerminiDneva(prostor, dan)
                 .Where(t => t.Zacetek > zdaj)
                 .Where(t => !zasedeno.Any(r => r.SportniProstorId == prostor.Id && r.Zacetek < t.Konec && r.Konec > t.Zacetek))
+                .Where(t => !blokade.Any(b => b.SportniProstorId == prostor.Id && b.Zacetek < t.Konec && b.Konec > t.Zacetek))
                 .Select(t => t.Zacetek);
 
         public async Task<IReadOnlyList<string>> PridobiMestaAsync()

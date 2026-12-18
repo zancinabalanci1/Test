@@ -40,6 +40,7 @@ namespace Test.Services
             var od = zacetniDan.ToDateTime(TimeOnly.MinValue);
             var doo = od.AddDays(steviloDni);
             var zasedeno = await AktivneRezervacije(prostorId, od, doo).ToListAsync();
+            var blokade = await BlokadeTerminovService.PrekrivajoceAsync(_db, [prostorId], od, doo);
             var zdaj = Zdaj;
 
             var dnevi = Enumerable.Range(0, steviloDni)
@@ -47,7 +48,7 @@ namespace Test.Services
                 .Select(datum => new DanKoledarja(
                     datum,
                     TerminiDneva(prostor, datum)
-                        .Select(t => new Termin(t.Zacetek, t.Konec, DolociStanje(t.Zacetek, t.Konec, zasedeno, zdaj)))
+                        .Select(t => UstvariTermin(t.Zacetek, t.Konec, zasedeno, blokade, zdaj))
                         .ToList()))
                 .ToList();
 
@@ -78,14 +79,17 @@ namespace Test.Services
 
             var konecDneva = DateOnly.FromDateTime(zacetek).ToDateTime(prostor.DelovniCasDo);
             var zasedeno = await AktivneRezervacije(prostorId, zacetek, konecDneva).ToListAsync();
+            var blokade = await BlokadeTerminovService.PrekrivajoceAsync(_db, [prostorId], zacetek, konecDneva);
 
-            // Trajanje podaljšujemo do zasedene ure, zaprtja ali največjega trajanja.
+            // Trajanje podaljšujemo do zasedene ali blokirane ure, zaprtja ali največjega trajanja.
             var moznaTrajanja = new List<int>();
             for (var ure = 1; ure <= prostor.NajdaljseTrajanjeUr; ure++)
             {
                 var zacetekUre = zacetek.AddHours(ure - 1);
                 var konecUre = zacetek.AddHours(ure);
-                if (konecUre > konecDneva || zasedeno.Any(r => r.Zacetek < konecUre && r.Konec > zacetekUre))
+                if (konecUre > konecDneva ||
+                    zasedeno.Any(r => r.Zacetek < konecUre && r.Konec > zacetekUre) ||
+                    blokade.Any(b => b.Zacetek < konecUre && b.Konec > zacetekUre))
                 {
                     break;
                 }
@@ -93,12 +97,15 @@ namespace Test.Services
                 moznaTrajanja.Add(ure);
             }
 
+            var prvaBlokada = blokade.FirstOrDefault(b => b.Zacetek <= zacetek && b.Konec > zacetek);
             return new NovaRezervacijaViewModel
             {
                 Prostor = prostor,
                 Zacetek = zacetek,
                 MoznaTrajanja = moznaTrajanja,
-                Napaka = moznaTrajanja.Count == 0 ? ZasedenTermin : null
+                Napaka = moznaTrajanja.Count > 0 ? null
+                    : prvaBlokada is not null ? BlokiranTermin(prvaBlokada.Razlog)
+                    : ZasedenTermin
             };
         }
 
@@ -124,6 +131,13 @@ namespace Test.Services
             if (await AktivneRezervacije(prostorId, zacetek, konec).AnyAsync())
             {
                 return RezultatRezervacije.Neuspesno(ZasedenTermin);
+            }
+
+            // US-26: upravljalec je termin zaprl.
+            var blokada = (await BlokadeTerminovService.PrekrivajoceAsync(_db, [prostorId], zacetek, konec)).FirstOrDefault();
+            if (blokada is not null)
+            {
+                return RezultatRezervacije.Neuspesno(BlokiranTermin(blokada.Razlog));
             }
 
             var rezervacija = new Rezervacija
@@ -240,6 +254,11 @@ namespace Test.Services
         public const string ZasedenTermin =
             "Izbrani termin (ali del njega) je že zaseden. Izberite drug termin ali krajše trajanje.";
 
+        public const string ZacetekBlokiranega = "Izbrani termin je zaprt za rezervacije";
+
+        public static string BlokiranTermin(string razlog) =>
+            $"{ZacetekBlokiranega} (razlog: {razlog}). Izberite drug termin.";
+
         // Pravila termina; vrne napako ali null.
         private static string? PreveriTermin(SportniProstor prostor, DateTime zacetek, int trajanjeUr, DateTime zdaj)
         {
@@ -305,16 +324,23 @@ namespace Test.Services
             }
         }
 
-        private static StanjeTermina DolociStanje(DateTime zacetek, DateTime konec, List<Rezervacija> zasedeno, DateTime zdaj)
+        private static Termin UstvariTermin(
+            DateTime zacetek, DateTime konec, List<Rezervacija> zasedeno, List<BlokadaTermina> blokade, DateTime zdaj)
         {
             if (zacetek <= zdaj)
             {
-                return StanjeTermina.Pretekel;
+                return new Termin(zacetek, konec, StanjeTermina.Pretekel);
+            }
+
+            var blokada = blokade.FirstOrDefault(b => b.Zacetek < konec && b.Konec > zacetek);
+            if (blokada is not null)
+            {
+                return new Termin(zacetek, konec, StanjeTermina.Blokiran, blokada.Razlog);
             }
 
             return zasedeno.Any(r => r.Zacetek < konec && r.Konec > zacetek)
-                ? StanjeTermina.Zaseden
-                : StanjeTermina.Prost;
+                ? new Termin(zacetek, konec, StanjeTermina.Zaseden)
+                : new Termin(zacetek, konec, StanjeTermina.Prost);
         }
     }
 }

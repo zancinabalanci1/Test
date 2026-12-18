@@ -81,6 +81,11 @@ body {
     color: #6c757d;
 }
 
+.termin-blokiran {
+    background-color: #fdecea;
+    color: #b02a37;
+}
+
 .termin-pretekel {
     background-color: #fafafa;
     color: #adb5bd;
@@ -98,6 +103,7 @@ body {
 .legenda-prost { background-color: #eaf7ee; }
 .legenda-zaseden { background-color: #f1f1f1; }
 .legenda-pretekel { background-color: #fafafa; }
+.legenda-blokiran { background-color: #fdecea; }
 
 /* ---------- Profil (US-04) ---------- */
 .avatar {
