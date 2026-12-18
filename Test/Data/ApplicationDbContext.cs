@@ -28,6 +28,8 @@ namespace Test.Data
 
         public DbSet<Placilo> Placila => Set<Placilo>();
 
+        public DbSet<Vracilo> Vracila => Set<Vracilo>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -112,6 +114,17 @@ namespace Test.Data
 
                 entity.Property(p => p.Znesek).HasConversion<double>();
                 entity.HasIndex(p => p.RezervacijaId);
+            });
+
+            builder.Entity<Vracilo>(entity =>
+            {
+                // Vračila so del evidence plačila (US-31).
+                entity.HasOne(v => v.Placilo)
+                    .WithMany()
+                    .HasForeignKey(v => v.PlaciloId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.Property(v => v.Znesek).HasConversion<double>();
             });
         }
     }

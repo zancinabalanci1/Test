@@ -244,6 +244,7 @@ namespace Test.Services
             }
 
             rezervacija.Status = StatusRezervacije.Preklicana;
+            rezervacija.Preklicano = Zdaj;
             _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, VrstaObvestila.Preklicana, Zdaj));
             await EPostaBesedila.DodajAsync(_db, rezervacija, VrstaObvestila.Preklicana, Zdaj);
             await _db.SaveChangesAsync();

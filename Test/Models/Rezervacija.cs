@@ -40,6 +40,10 @@ namespace Test.Models
         [Display(Name = "Razlog zavrnitve")]
         public string? RazlogZavrnitve { get; set; }
 
+        // Kdaj je uporabnik rezervacijo preklical (za pravila vračila, US-31).
+        [Display(Name = "Preklicano")]
+        public DateTime? Preklicano { get; set; }
+
         // Ali je uporabnik že videl obvestilo o odločitvi upravljalca (US-10, US-24).
         public bool ObvestiloPrebrano { get; set; } = true;
     }

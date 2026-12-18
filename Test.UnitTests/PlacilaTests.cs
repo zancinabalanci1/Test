@@ -296,7 +296,7 @@ namespace Test.UnitTests
 
             var vrnjeno = new Placilo { Znesek = 80m, Status = StatusPlacila.Vrnjeno, Kartica = "Visa •••• 4242", Referenca = "PL-1" };
             StringAssert.Contains(EPostaBesedila.Ustvari(rezervacija, VrstaObvestila.Preklicana, "a@b.si", "Ana", Zdaj, vrnjeno).Besedilo,
-                "Plačilo: znesek 80 € je bil vrnjen na kartico Visa •••• 4242 (referenca PL-1).");
+                "Plačilo: plačilo 80 € je bilo vrnjeno na kartico Visa •••• 4242 (referenca PL-1).");
             var zavrnjeno = new Placilo { Status = StatusPlacila.Zavrnjeno };
             StringAssert.Contains(EPostaBesedila.Ustvari(rezervacija, VrstaObvestila.Oddana, "a@b.si", "Ana", Zdaj, zavrnjeno).Besedilo,
                 "Plačilo: še ni plačano");

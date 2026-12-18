@@ -76,6 +76,19 @@ namespace Test.Services
             }
         }
 
+        // Obvestilo o vračilu denarja (US-31).
+        public static async Task DodajObvestiloVracilaAsync(ApplicationDbContext db, Rezervacija r, Placilo placilo, Vracilo vracilo, DateTime zdaj)
+        {
+            var uporabnik = await PrejemnikAsync(db, r);
+            if (uporabnik is not null)
+            {
+                db.EPostnaSporocila.Add(Sestavi(r, $"Vračilo denarja za rezervacijo #{r.Id} – {r.SportniProstor!.Naziv}",
+                    $"na vašo kartico smo vrnili {Znesek(vracilo.Znesek)} od plačanih {Znesek(placilo.Znesek)} ({vracilo.Pravilo}) " +
+                    "Denar bo na računu v nekaj delovnih dneh.",
+                    uporabnik.Value.Email, uporabnik.Value.Ime, zdaj, placilo));
+            }
+        }
+
         public static EPostnoSporocilo Ustvari(
             Rezervacija r, VrstaObvestila vrsta, string prejemnik, string ime, DateTime zdaj, Placilo? placilo = null)
         {
@@ -157,7 +170,7 @@ namespace Test.Services
             { Status: StatusPlacila.Uspesno } =>
                 $"plačano s kartico {placilo.Kartica} dne {placilo.Ustvarjeno.ToString("d. M. yyyy", Sl)} (referenca {placilo.Referenca}).",
             { Status: StatusPlacila.Vrnjeno } =>
-                $"znesek {Znesek(placilo.Znesek)} je bil vrnjen na kartico {placilo.Kartica} (referenca {placilo.Referenca}).",
+                $"plačilo {Znesek(placilo.Znesek)} je bilo vrnjeno na kartico {placilo.Kartica} (referenca {placilo.Referenca}).",
             _ when r.Cena == 0 => "brezplačno – plačilo ni potrebno.",
             _ => $"še ni plačano – znesek {Znesek(r.Cena)} lahko plačate spletno (Moje rezervacije) ali ob prihodu."
         };
