@@ -217,7 +217,7 @@ namespace Test.UnitTests
             var neveljavna = await Service(baza).PlacajAsync(Zahteva(preklicana.Id), "ana");
 
             Assert.AreEqual(IzidPlacila.Neveljavno, potekla.Izid);
-            Assert.AreEqual("Kartica je potekla. Uporabite veljavno kartico.", potekla.Sporocilo);
+            Assert.AreEqual("Kartica je potekla (veljala je do 11/26). Preverite datum veljavnosti ali uporabite drugo kartico.", potekla.Sporocilo);
             Assert.AreEqual(IzidPlacila.Neveljavno, neveljavna.Izid);
             Assert.AreEqual(0, baza.Kontekst.Placila.Count());
         }

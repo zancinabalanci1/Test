@@ -5201,7 +5201,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
-                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Kartica je potekla. Uporabite veljavno kartico.\"));"
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Kartica je potekla (veljala je do 01/20). Preverite datum veljavnosti ali uporabite drugo kartico.\"));"
                 ]
               }
             }

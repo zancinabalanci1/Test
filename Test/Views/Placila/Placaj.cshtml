@@ -1,8 +1,14 @@
 @model PlaciloViewModel
 @using System.Globalization
+@inject TimeProvider Cas
 @{
     var r = Model.Rezervacija;
     ViewData["Title"] = $"Plačilo rezervacije #{r.Id}";
+    // Izbrana veljavnost (MM/LL) ostane izbrana tudi po napaki.
+    var izbrana = Model.Zahteva.Veljavnost ?? string.Empty;
+    var izbraniMesec = izbrana.Length == 5 ? izbrana[..2] : string.Empty;
+    var izbranoLeto = izbrana.Length == 5 ? izbrana[3..] : string.Empty;
+    var letos = Cas.GetLocalNow().Year;
 }
 
 <nav aria-label="breadcrumb">
@@ -43,8 +49,28 @@
                     </div>
                     <div class="row g-3 mb-3">
                         <div class="col-6">
-                            <label asp-for="Zahteva.Veljavnost" class="form-label"></label>
-                            <input asp-for="Zahteva.Veljavnost" class="form-control" placeholder="MM/LL" />
+                            <label for="veljavnostMesec" class="form-label">Velja do</label>
+                            <div class="input-group">
+                                <select id="veljavnostMesec" class="form-select" aria-label="Mesec veljavnosti">
+                                    <option value="">Mesec</option>
+                                    @for (var m = 1; m <= 12; m++)
+                                    {
+                                        var vrednost = m.ToString("00", CultureInfo.InvariantCulture);
+                                        <option value="@vrednost" selected="@(vrednost == izbraniMesec)">@vrednost</option>
+                                    }
+                                </select>
+                                <span class="input-group-text">/</span>
+                                <select id="veljavnostLeto" class="form-select" aria-label="Leto veljavnosti">
+                                    <option value="">Leto</option>
+                                    @for (var l = letos; l <= letos + 10; l++)
+                                    {
+                                        var vrednost = (l % 100).ToString("00", CultureInfo.InvariantCulture);
+                                        <option value="@vrednost" selected="@(vrednost == izbranoLeto)">@l</option>
+                                    }
+                                </select>
+                            </div>
+                            @* Strežnik prejme veljavnost v obliki MM/LL (enako kot REST API). *@
+                            <input type="hidden" asp-for="Zahteva.Veljavnost" />
                             <span asp-validation-for="Zahteva.Veljavnost" class="text-danger small"></span>
                         </div>
                         <div class="col-6">
@@ -63,7 +89,8 @@
             <div class="card-footer bg-white small text-muted">
                 <i class="bi bi-info-circle"></i>
                 Testno plačilo – pravega bremenjenja ni. Uspešna kartica: @SimuliranPlacilniPrehod.UspesnaKartica;
-                zavrnjena: @SimuliranPlacilniPrehod.ZavrnjenaKartica. Številke kartice in kode CVC ne shranjujemo.
+                zavrnjena: @SimuliranPlacilniPrehod.ZavrnjenaKartica. Veljavnost: poljuben prihodnji mesec, CVC: poljubne 3 števke.
+                Številke kartice in kode CVC ne shranjujemo.
             </div>
         </div>
     </div>
@@ -71,4 +98,16 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Mesec in leto združimo v skrito polje MM/LL.
+        (() => {
+            const mesec = document.getElementById("veljavnostMesec");
+            const leto = document.getElementById("veljavnostLeto");
+            const veljavnost = document.getElementById("Zahteva_Veljavnost");
+            const nastavi = () => veljavnost.value = mesec.value && leto.value ? `${mesec.value}/${leto.value}` : "";
+            mesec.addEventListener("change", nastavi);
+            leto.addEventListener("change", nastavi);
+            nastavi();
+        })();
+    </script>
 }

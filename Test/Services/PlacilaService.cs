@@ -98,7 +98,8 @@ namespace Test.Services
             var zdaj = Zdaj;
             if (SimuliranPlacilniPrehod.JePotekla(zahteva.Veljavnost, zdaj))
             {
-                return new RezultatPlacila(IzidPlacila.Neveljavno, "Kartica je potekla. Uporabite veljavno kartico.", rezervacija);
+                return new RezultatPlacila(IzidPlacila.Neveljavno,
+                    $"Kartica je potekla (veljala je do {zahteva.Veljavnost}). Preverite datum veljavnosti ali uporabite drugo kartico.", rezervacija);
             }
 
             var napaka = SimuliranPlacilniPrehod.Bremeni(zahteva.StevilkaKartice);
