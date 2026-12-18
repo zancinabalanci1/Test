@@ -50,6 +50,7 @@ builder.Services.AddScoped<IUpravljanjeRezervacijService, UpravljanjeRezervacijS
 builder.Services.AddScoped<IObvestilaService, ObvestilaService>();
 builder.Services.AddScoped<ISlikeProstorovService, SlikeProstorovService>();
 builder.Services.AddScoped<IBlokadeTerminovService, BlokadeTerminovService>();
+builder.Services.AddScoped<IEPostaService, EPostaService>();
 
 // Ura po slovenskem času (strežnik teče v UTC, termini so po lokalnem času).
 builder.Services.AddSingleton<TimeProvider>(new SlovenskiCas());

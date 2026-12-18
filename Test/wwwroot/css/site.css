@@ -136,3 +136,10 @@ body {
     vertical-align: top;
     margin-left: -0.35rem;
 }
+
+/* Besedilo e-poštnega sporočila ohrani prelome vrstic (US-33). */
+.eposta-besedilo {
+    white-space: pre-line;
+    font-family: var(--bs-font-monospace);
+    font-size: .9rem;
+}

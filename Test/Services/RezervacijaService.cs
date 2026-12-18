@@ -157,6 +157,8 @@ namespace Test.Services
 
             // US-16: obvestilo šele po shranjevanju, ko ima rezervacija Id.
             _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, VrstaObvestila.Oddana, Zdaj));
+            // US-33: potrdilo o oddaji na e-pošto.
+            await EPostaBesedila.DodajAsync(_db, rezervacija, VrstaObvestila.Oddana, Zdaj);
             await _db.SaveChangesAsync();
 
             return RezultatRezervacije.Uspesno(rezervacija);
@@ -242,6 +244,7 @@ namespace Test.Services
 
             rezervacija.Status = StatusRezervacije.Preklicana;
             _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, VrstaObvestila.Preklicana, Zdaj));
+            await EPostaBesedila.DodajAsync(_db, rezervacija, VrstaObvestila.Preklicana, Zdaj);
             await _db.SaveChangesAsync();
 
             return RezultatRezervacije.Uspesno(rezervacija);

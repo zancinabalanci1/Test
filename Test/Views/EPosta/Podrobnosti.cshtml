@@ -1,0 +1,37 @@
+@model EPostnoSporocilo
+@using System.Globalization
+@{
+    ViewData["Title"] = Model.Zadeva;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Moja e-pošta</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Sporočilo</li>
+    </ol>
+</nav>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white">
+        <h1 class="h5 mb-2">@Model.Zadeva</h1>
+        <dl class="row small text-muted mb-0">
+            <dt class="col-sm-2">Od</dt>
+            <dd class="col-sm-10">ŠportRezerviraj &lt;rezervacije@sportrezerviraj.si&gt;</dd>
+            <dt class="col-sm-2">Za</dt>
+            <dd class="col-sm-10">@Model.Prejemnik</dd>
+            <dt class="col-sm-2">Poslano</dt>
+            <dd class="col-sm-10 mb-0">@Model.Poslano.ToString("d. M. yyyy HH:mm", CultureInfo.InvariantCulture)</dd>
+        </dl>
+    </div>
+    <div class="card-body">
+        <div class="eposta-besedilo">@Model.Besedilo</div>
+    </div>
+    @if (Model.RezervacijaId is not null)
+    {
+        <div class="card-footer bg-white">
+            <a class="btn btn-outline-primary btn-sm" asp-controller="Rezervacije" asp-action="MojeRezervacije">
+                <i class="bi bi-calendar-check"></i> Odpri moje rezervacije
+            </a>
+        </div>
+    }
+</div>

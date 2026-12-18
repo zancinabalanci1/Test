@@ -5,6 +5,11 @@
             @await Component.InvokeAsync("ZvoncekObvestil")
         </li>
         <li class="nav-item">
+            <a class="nav-link" asp-controller="EPosta" asp-action="Index" title="Moja e-pošta">
+                <i class="bi bi-envelope"></i><span class="visually-hidden">Moja e-pošta</span>
+            </a>
+        </li>
+        <li class="nav-item">
             <a class="nav-link" asp-controller="Racun" asp-action="Profil" title="Moj profil (@User.Identity.Name)">
                 <i class="bi bi-person-circle"></i>
                 @* Na srednjih zaslonih e-pošto skrijemo. *@

@@ -166,6 +166,8 @@ namespace Test.Services
             // Obvestilo o odločitvi za Moje rezervacije in seznam obvestil (US-16).
             rezervacija.ObvestiloPrebrano = false;
             _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, vrsta, Zdaj));
+            // US-33: potrdilo ali obvestilo o zavrnitvi na e-pošto.
+            await EPostaBesedila.DodajAsync(_db, rezervacija, vrsta, Zdaj);
             await _db.SaveChangesAsync();
 
             var termin = rezervacija.Zacetek.ToString("d. M. yyyy HH:mm", CultureInfo.InvariantCulture);

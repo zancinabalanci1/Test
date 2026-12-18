@@ -22,6 +22,8 @@ namespace Test.Data
 
         public DbSet<BlokadaTermina> BlokadeTerminov => Set<BlokadaTermina>();
 
+        public DbSet<EPostnoSporocilo> EPostnaSporocila => Set<EPostnoSporocilo>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -73,6 +75,17 @@ namespace Test.Data
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(b => new { b.SportniProstorId, b.Zacetek });
+            });
+
+            builder.Entity<EPostnoSporocilo>(entity =>
+            {
+                // Poslano sporočilo ostane kot dokazilo tudi po izbrisu rezervacije (US-33).
+                entity.HasOne(e => e.Rezervacija)
+                    .WithMany()
+                    .HasForeignKey(e => e.RezervacijaId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                entity.HasIndex(e => e.UporabnikId);
             });
         }
     }
