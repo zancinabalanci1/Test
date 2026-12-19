@@ -1,0 +1,66 @@
+@model PravilaViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Pravila uporabe – " + Model.Prostor.Naziv;
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+    var p = Model.Prostor;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="UpravljanjeProstorov" asp-action="Index">Moji prostori</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Pravila uporabe – @p.Naziv</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-1"><i class="bi bi-journal-check"></i> Pravila uporabe prostora</h1>
+<p class="text-muted">
+    @p.Naziv – pravila in pomembne informacije se samodejno dodajo v potrdilo, ki ga uporabnik prejme po e-pošti
+    ob oddaji in ob potrditvi rezervacije. Prikazana so tudi na strani prostora in pri oddaji rezervacije.
+</p>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form asp-action="Shrani" asp-route-id="@p.Id" method="post" class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger empty-hidden"></div>
+                <div class="mb-3">
+                    <label asp-for="Pravila.PravilaUporabe" class="form-label fw-semibold"></label>
+                    <textarea asp-for="Pravila.PravilaUporabe" class="form-control" rows="7" maxlength="2000"
+                              placeholder="Vsako pravilo v svojo vrstico, npr.&#10;Vstop samo v čistih športnih copatih.&#10;Po uporabi pospravite rekvizite."></textarea>
+                    <div class="form-text">Vsako pravilo napišite v svojo vrstico (največ 2000 znakov).</div>
+                    <span asp-validation-for="Pravila.PravilaUporabe" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Pravila.PomembneInformacije" class="form-label fw-semibold"></label>
+                    <textarea asp-for="Pravila.PomembneInformacije" class="form-control" rows="3" maxlength="1000"
+                              placeholder="Npr. Vhod skozi stranska vrata. Parkiranje za objektom."></textarea>
+                    <span asp-validation-for="Pravila.PomembneInformacije" class="text-danger small"></span>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Shrani pravila</button>
+                <a asp-controller="UpravljanjeProstorov" asp-action="Index" class="btn btn-outline-secondary">Nazaj</a>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h6"><i class="bi bi-envelope"></i> Tako bo videti v potrdilu rezervacije</h2>
+                <pre class="small bg-light p-3 mb-2 rounded" style="white-space: pre-wrap; font-family: inherit;">@EPostaBesedila.InformacijeOProstoru(new Rezervacija { SportniProstor = p, Zacetek = DateTime.Today.Add(p.DelovniCasOd.ToTimeSpan()) }).TrimEnd()</pre>
+                @if (p.PravilaPosodobljena is DateTime posodobljeno)
+                {
+                    <div class="small text-muted">Zadnja sprememba: @posodobljeno.ToString("d. M. yyyy 'ob' HH:mm", CultureInfo.InvariantCulture)</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

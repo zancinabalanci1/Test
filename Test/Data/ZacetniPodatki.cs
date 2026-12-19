@@ -31,7 +31,11 @@ namespace Test.Data
                 CenaNaUro = 35m,
                 DelovniCasOd = new TimeOnly(16, 0),
                 DelovniCasDo = new TimeOnly(22, 0),
-                NajdaljseTrajanjeUr = 3
+                NajdaljseTrajanjeUr = 3,
+                PravilaUporabe = "Vstop v telovadnico je dovoljen samo v čistih športnih copatih.\n" +
+                    "Hrana in pijača (razen vode) v telovadnici nista dovoljeni.\n" +
+                    "Po uporabi rekvizite pospravite na svoje mesto.",
+                PomembneInformacije = "Vhod skozi stranska vrata šole. Parkiranje je na šolskem parkirišču."
             },
             new SportniProstor
             {
@@ -44,7 +48,11 @@ namespace Test.Data
                 CenaNaUro = 80m,
                 DelovniCasOd = new TimeOnly(8, 0),
                 DelovniCasDo = new TimeOnly(23, 0),
-                NajdaljseTrajanjeUr = 4
+                NajdaljseTrajanjeUr = 4,
+                PravilaUporabe = "Pridite najmanj 10 minut pred začetkom termina.\n" +
+                    "Na igrišče samo v športni obutvi, ki ne pušča sledi.\n" +
+                    "Garderobe izpraznite najkasneje 15 minut po koncu termina.",
+                PomembneInformacije = "Ključ garderobe dobite na recepciji ob glavnem vhodu."
             },
             new SportniProstor
             {

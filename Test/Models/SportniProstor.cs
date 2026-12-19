@@ -59,6 +59,18 @@ namespace Test.Models
         [Display(Name = "Aktiven")]
         public bool Aktiven { get; set; } = true;
 
+        // Pravila uporabe, ki jih uporabnik prejme ob rezervaciji (US-36).
+        [StringLength(2000)]
+        [Display(Name = "Pravila uporabe")]
+        public string? PravilaUporabe { get; set; }
+
+        // Pomembne informacije za prihod, npr. vhod, parkiranje, kontakt (US-36).
+        [StringLength(1000)]
+        [Display(Name = "Pomembne informacije")]
+        public string? PomembneInformacije { get; set; }
+
+        public DateTime? PravilaPosodobljena { get; set; }
+
         // Id upravljalca prostora.
         public string? UpravljalecId { get; set; }
 

@@ -61,6 +61,28 @@
                     }
                 </p>
 
+                @if (Model.Prostor.PravilaUporabe is not null || Model.Prostor.PomembneInformacije is not null)
+                {
+                    @* Pravila uporabe prostora (US-36). *@
+                    <div class="alert alert-warning small mt-3 mb-0">
+                        <div class="fw-semibold mb-1"><i class="bi bi-journal-check"></i> Pravila uporabe prostora</div>
+                        @if (Model.Prostor.PravilaUporabe is not null)
+                        {
+                            <ul class="mb-1 ps-3">
+                                @foreach (var pravilo in PravilaService.Vrstice(Model.Prostor.PravilaUporabe))
+                                {
+                                    <li>@pravilo</li>
+                                }
+                            </ul>
+                        }
+                        @if (Model.Prostor.PomembneInformacije is not null)
+                        {
+                            <div class="mb-1">@Model.Prostor.PomembneInformacije</div>
+                        }
+                        <div class="text-muted">Z oddajo rezervacije se strinjate s pravili. Prejeli jih boste tudi v potrdilu po e-pošti.</div>
+                    </div>
+                }
+
                 <input type="hidden" name="prostorId" value="@Model.Prostor.Id" />
                 <input type="hidden" name="zacetek" value="@zacetekIso" />
                 <input type="hidden" name="od" value="@odIso" />

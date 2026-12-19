@@ -98,6 +98,25 @@
                 <h2 class="h5 mt-4">Opis</h2>
                 <p>@(string.IsNullOrWhiteSpace(prostor.Opis) ? "Upravljalec še ni dodal opisa." : prostor.Opis)</p>
 
+                @* ---------- Pravila uporabe (US-36) ---------- *@
+                @if (prostor.PravilaUporabe is not null || prostor.PomembneInformacije is not null)
+                {
+                    <h2 class="h5 mt-4" id="pravila"><i class="bi bi-journal-check"></i> Pravila uporabe</h2>
+                    @if (prostor.PravilaUporabe is not null)
+                    {
+                        <ul class="mb-2">
+                            @foreach (var pravilo in PravilaService.Vrstice(prostor.PravilaUporabe))
+                            {
+                                <li>@pravilo</li>
+                            }
+                        </ul>
+                    }
+                    @if (prostor.PomembneInformacije is not null)
+                    {
+                        <p class="small text-muted mb-0"><i class="bi bi-info-circle"></i> @prostor.PomembneInformacije</p>
+                    }
+                }
+
                 @* ---------- Ocene in mnenja (US-34) ---------- *@
                 <h2 class="h5 mt-4" id="ocene">Ocene in mnenja</h2>
                 @if (ocene.Povzetek.Stevilo == 0)

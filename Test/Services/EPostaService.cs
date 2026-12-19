@@ -106,7 +106,36 @@ namespace Test.Services
                     "potrjujemo preklic vaše rezervacije. Termin je spet na voljo drugim uporabnikom.")
             };
 
-            return Sestavi(r, zadeva, uvod, prejemnik, ime, zdaj, placilo);
+            // Ob oddaji in potrditvi uporabnik prejme še pravila in informacije o prostoru (US-36).
+            var informacije = vrsta is VrstaObvestila.Oddana or VrstaObvestila.Potrjena ? InformacijeOProstoru(r) : null;
+            return Sestavi(r, zadeva, uvod, prejemnik, ime, zdaj, placilo, informacije);
+        }
+
+        // Delovni čas na dan rezervacije, kapaciteta, pomembne informacije in pravila uporabe (US-36).
+        public static string InformacijeOProstoru(Rezervacija r)
+        {
+            var prostor = r.SportniProstor!;
+            var (_, od, doo) = Urnik.DelovniCas(prostor, r.Zacetek.DayOfWeek);
+            var besedilo = new StringBuilder()
+                .AppendLine("Pomembne informacije o prostoru")
+                .AppendLine($"Delovni čas na dan rezervacije: {Urnik.Cas(od, doo)}")
+                .AppendLine($"Kapaciteta: do {prostor.Kapaciteta} oseb");
+            foreach (var vrstica in PravilaService.Vrstice(prostor.PomembneInformacije))
+            {
+                besedilo.AppendLine(vrstica);
+            }
+
+            var pravila = PravilaService.Vrstice(prostor.PravilaUporabe);
+            if (pravila.Count > 0)
+            {
+                besedilo.AppendLine().AppendLine("Pravila uporabe prostora");
+                foreach (var pravilo in pravila)
+                {
+                    besedilo.AppendLine("– " + pravilo);
+                }
+            }
+
+            return besedilo.AppendLine().ToString().ReplaceLineEndings("\n");
         }
 
         public static EPostnoSporocilo UstvariPotrdiloPlacila(Rezervacija r, Placilo placilo, string prejemnik, string ime, DateTime zdaj) =>
@@ -115,7 +144,8 @@ namespace Test.Services
                 prejemnik, ime, zdaj, placilo);
 
         private static EPostnoSporocilo Sestavi(
-            Rezervacija r, string zadeva, string uvod, string prejemnik, string ime, DateTime zdaj, Placilo? placilo)
+            Rezervacija r, string zadeva, string uvod, string prejemnik, string ime, DateTime zdaj, Placilo? placilo,
+            string? informacije = null)
         {
             var prostor = r.SportniProstor!;
             var besedilo = new StringBuilder()
@@ -134,6 +164,7 @@ namespace Test.Services
                 .AppendLine($"Cena: {Znesek(r.Cena)}")
                 .AppendLine($"Plačilo: {Placilo(r, placilo)}")
                 .AppendLine()
+                .Append(informacije)
                 .AppendLine("Rezervacije lahko kadarkoli pregledate v aplikaciji pod »Moje rezervacije«.")
                 .AppendLine()
                 .Append("Lep pozdrav,\nekipa ŠportRezerviraj")

@@ -51,7 +51,11 @@ namespace Test.UnitTests
         [TestMethod]
         public void Test_Potrdilo_VsiPodatki()
         {
-            var prostor = new SportniProstor { Naziv = "Športna dvorana Lent", Naslov = "Usnjarska ulica 9", Mesto = "Maribor" };
+            var prostor = new SportniProstor
+            {
+                Naziv = "Športna dvorana Lent", Naslov = "Usnjarska ulica 9", Mesto = "Maribor", Kapaciteta = 300,
+                PravilaUporabe = "Čisti copati.\nBrez hrane.", PomembneInformacije = "Vhod z dvorišča."
+            };
 
             var e = EPostaBesedila.Ustvari(Rezervacija(prostor), VrstaObvestila.Potrjena, "ana@demo.si", "Ana", Zdaj);
 
@@ -68,6 +72,13 @@ namespace Test.UnitTests
                 "Status: Potrjena\n" +
                 "Cena: 160 €\n" +
                 "Plačilo: še ni plačano – znesek 160 € lahko plačate spletno (Moje rezervacije) ali ob prihodu.\n\n" +
+                "Pomembne informacije o prostoru\n" +
+                "Delovni čas na dan rezervacije: 08:00 – 22:00\n" +
+                "Kapaciteta: do 300 oseb\n" +
+                "Vhod z dvorišča.\n\n" +
+                "Pravila uporabe prostora\n" +
+                "– Čisti copati.\n" +
+                "– Brez hrane.\n\n" +
                 "Rezervacije lahko kadarkoli pregledate v aplikaciji pod »Moje rezervacije«.\n\n" +
                 "Lep pozdrav,\nekipa ŠportRezerviraj",
                 e.Besedilo);

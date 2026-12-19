@@ -48,7 +48,7 @@
                 </dl>
                 <div class="alert alert-info small mb-0 mt-3">
                     <i class="bi bi-envelope-check"></i>
-                    Potrdilo z vsemi podatki smo poslali na @User.Identity?.Name.
+                    Potrdilo z vsemi podatki@(prostor.PravilaUporabe is null ? "" : " in pravili uporabe prostora") smo poslali na @User.Identity?.Name.
                     <a asp-controller="EPosta" asp-action="Index">Odpri e-pošto</a>
                 </div>
                 @if (Model.Cena > 0)
