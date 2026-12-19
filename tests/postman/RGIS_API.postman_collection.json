@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -7283,6 +7283,536 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Ocenjevanje prostorov",
+      "description": "Uporabnik lahko oceni prostor (1–5 zvezdic in neobvezno mnenje) šele po uporabi – po potrjeni rezervaciji, ki se je že končala. Ocene in povprečje so javni, vsak uporabnik ima za prostor eno oceno, ki jo lahko spremeni ali izbriše (US-34). Ana ima v demo podatkih pretečeno potrjeno rezervacijo v telovadnici Tabor; na koncu oceno izbriše.",
+      "item": [
+        {
+          "name": "Poišči telovadnico Tabor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const tabor = pm.response.json().find(p => p.naziv === \"Telovadnica Tabor\");",
+                  "pm.test(\"Telovadnica Tabor obstaja\", () => pm.expect(tabor).to.be.an(\"object\"));",
+                  "pm.collectionVariables.set(\"taborId\", tabor.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?mesto=Maribor"
+          }
+        },
+        {
+          "name": "Javne ocene prostora brez ocen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaOcen = {",
+                  "    type: \"object\",",
+                  "    required: [\"prostorId\", \"povprecje\", \"stevilo\", \"ocene\"],",
+                  "    properties: {",
+                  "        prostorId: { type: \"integer\" },",
+                  "        povprecje: { type: \"number\", minimum: 0, maximum: 5 },",
+                  "        stevilo: { type: \"integer\", minimum: 0 },",
+                  "        ocene: { type: \"array\", items: { type: \"object\", required: [\"id\", \"avtor\", \"vrednost\", \"oddano\", \"jeMoja\"],",
+                  "            properties: { vrednost: { type: \"integer\", minimum: 1, maximum: 5 }, avtor: { type: \"string\" }, jeMoja: { type: \"boolean\" } } } },",
+                  "    },",
+                  "};",
+                  "pm.test(\"Status 200 – ocene so javne\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaOcen));",
+                  "pm.test(\"Prostor še nima ocen\", () => {",
+                  "    const o = pm.response.json();",
+                  "    pm.expect(o.stevilo).to.equal(0);",
+                  "    pm.expect(o.povprecje).to.equal(0);",
+                  "    pm.expect(o.ocene).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene"
+          }
+        },
+        {
+          "name": "Ocene neobstoječega prostora (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Izbrani športni prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/999999/ocene"
+          }
+        },
+        {
+          "name": "Ocenjevanje brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrednost\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava Ane za ocenjevanje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ana je Tabor že uporabila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ana ima potrjeno rezervacijo v Taboru, ki se je že končala\", () => {",
+                  "    const taborId = Number(pm.collectionVariables.get(\"taborId\"));",
+                  "    const pretekle = pm.response.json().zgodovina.filter(r => r.prostorId === taborId && r.status === \"Potrjena\" && new Date(r.konec) <= new Date());",
+                  "    pm.expect(pretekle).to.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/moje"
+          }
+        },
+        {
+          "name": "Oddaj oceno prostora",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 – nova ocena\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Location kaže na mojo oceno\", () => pm.expect(pm.response.headers.get(\"Location\")).to.include(`/api/prostori/${pm.collectionVariables.get(\"taborId\")}/ocene/moja`));",
+                  "const o = pm.response.json();",
+                  "pm.test(\"Ocena in obrezano mnenje sta shranjena\", () => {",
+                  "    pm.expect(o.vrednost).to.equal(4);",
+                  "    pm.expect(o.mnenje).to.equal(\"Lepa telovadnica, garderobe so majhne.\");",
+                  "    pm.expect(o.jeMoja).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrednost\": 4,\n  \"mnenje\": \"  Lepa telovadnica, garderobe so majhne.  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Spremeni svojo oceno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – ocena je posodobljena, ne podvojena\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nova vrednost\", () => pm.expect(pm.response.json().vrednost).to.equal(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrednost\": 5,\n  \"mnenje\": \"Odlična telovadnica.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ocena prostora brez uporabe (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo pojasni, kdaj je ocenjevanje mogoče\", () => pm.expect(pm.response.json().title).to.equal(\"Prostor lahko ocenite šele po uporabi – po potrjeni rezervaciji, ki se je že končala.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{lentId}}/ocene",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrednost\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Neveljavna ocena (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri oceni\", () => pm.expect(vseNapake).to.include(\"Ocena mora biti od 1 do 5.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrednost\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Predolgo mnenje (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri mnenju\", () => pm.expect(vseNapake).to.include(\"Mnenje je lahko dolgo največ 1000 znakov.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrednost\": 4,\n  \"mnenje\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ocena neobstoječega prostora (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Izbrani športni prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/999999/ocene",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrednost\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Povprečje in seznam ocen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaOcen = {",
+                  "    type: \"object\",",
+                  "    required: [\"prostorId\", \"povprecje\", \"stevilo\", \"ocene\"],",
+                  "    properties: {",
+                  "        prostorId: { type: \"integer\" },",
+                  "        povprecje: { type: \"number\", minimum: 0, maximum: 5 },",
+                  "        stevilo: { type: \"integer\", minimum: 0 },",
+                  "        ocene: { type: \"array\", items: { type: \"object\", required: [\"id\", \"avtor\", \"vrednost\", \"oddano\", \"jeMoja\"],",
+                  "            properties: { vrednost: { type: \"integer\", minimum: 1, maximum: 5 }, avtor: { type: \"string\" }, jeMoja: { type: \"boolean\" } } } },",
+                  "    },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaOcen));",
+                  "const o = pm.response.json();",
+                  "pm.test(\"Ena ocena s povprečjem 5\", () => {",
+                  "    pm.expect(o.stevilo).to.equal(1);",
+                  "    pm.expect(o.povprecje).to.equal(5);",
+                  "});",
+                  "pm.test(\"Avtor je prikazan z imenom in začetnico priimka\", () => {",
+                  "    pm.expect(o.ocene[0].avtor).to.match(/^\\S+ \\S\\.$/);",
+                  "    pm.expect(o.ocene[0].jeMoja).to.be.true;",
+                  "    pm.expect(o.ocene[0].mnenje).to.equal(\"Odlična telovadnica.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene"
+          }
+        },
+        {
+          "name": "Izbriši svojo oceno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene/moja"
+          }
+        },
+        {
+          "name": "Ponoven izbris ocene (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Tega prostora še niste ocenili.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene/moja"
+          }
+        },
+        {
+          "name": "Odjava Ane po ocenjevanju",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Po izbrisu prostor nima ocen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ocen ni več\", () => pm.expect(pm.response.json().stevilo).to.equal(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene"
           }
         }
       ]

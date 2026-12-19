@@ -30,6 +30,8 @@ namespace Test.Data
 
         public DbSet<Vracilo> Vracila => Set<Vracilo>();
 
+        public DbSet<Ocena> Ocene => Set<Ocena>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -140,6 +142,17 @@ namespace Test.Data
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.Property(v => v.Znesek).HasConversion<double>();
+            });
+
+            builder.Entity<Ocena>(entity =>
+            {
+                // Vsak uporabnik ima za prostor eno oceno; ocene se izbrišejo s prostorom (US-34).
+                entity.HasOne(o => o.SportniProstor)
+                    .WithMany()
+                    .HasForeignKey(o => o.SportniProstorId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(o => new { o.SportniProstorId, o.UporabnikId }).IsUnique();
             });
         }
     }

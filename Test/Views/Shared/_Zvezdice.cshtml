@@ -1,0 +1,8 @@
+@model double
+@* Prikaz ocene z zvezdicami (US-34). *@
+<span class="text-warning text-nowrap" aria-label="Ocena @Model.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) od 5">
+    @for (var i = 1; i <= 5; i++)
+    {
+        <i class="bi @(Model >= i ? "bi-star-fill" : Model >= i - 0.5 ? "bi-star-half" : "bi-star")"></i>
+    }
+</span>

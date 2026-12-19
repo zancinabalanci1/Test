@@ -57,6 +57,7 @@ builder.Services.AddScoped<IPriljubljeniService, PriljubljeniService>();
 builder.Services.AddScoped<IPlacilaService, PlacilaService>();
 builder.Services.AddScoped<IVracilaService, VracilaService>();
 builder.Services.AddScoped<IUrnikService, UrnikService>();
+builder.Services.AddScoped<IOceneService, OceneService>();
 
 // Ura po slovenskem času (strežnik teče v UTC, termini so po lokalnem času).
 builder.Services.AddSingleton<TimeProvider>(new SlovenskiCas());

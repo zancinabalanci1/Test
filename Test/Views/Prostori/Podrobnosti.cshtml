@@ -2,8 +2,11 @@
 @using System.Globalization
 @using System.Security.Claims
 @inject IPriljubljeniService PriljubljeniService
+@inject IOceneService Ocenjevanje
 @{
     var prostor = Model.Prostor;
+    // US-34: ocene prostora in ali jih prijavljeni uporabnik lahko odda.
+    var ocene = (await Ocenjevanje.ZaProstorAsync(prostor.Id, User.FindFirstValue(ClaimTypes.NameIdentifier)))!;
     var razpolozljivost = Model.Razpolozljivost;
     var sl = CultureInfo.InvariantCulture;
     ViewData["Title"] = prostor.Naziv;
@@ -20,6 +23,10 @@
 @if (TempData[Test.Controllers.RacunController.KljucSporocila] is string sporociloPriljubljenih)
 {
     <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporociloPriljubljenih</div>
+}
+@if (TempData[Test.Controllers.RezervacijeController.KljucNapake] is string napakaOcene)
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napakaOcene</div>
 }
 
 <div class="row g-4">
@@ -79,9 +86,78 @@
                 <p class="text-muted">
                     <i class="bi bi-geo-alt"></i> @prostor.Naslov, @prostor.Mesto
                 </p>
+                @if (ocene.Povzetek.Stevilo > 0)
+                {
+                    <p class="mb-0">
+                        <partial name="_Zvezdice" model="ocene.Povzetek.Povprecje" />
+                        <strong>@ocene.Povzetek.PovprecjeOpis</strong>
+                        <a href="#ocene" class="small">(@ocene.Povzetek.Stevilo @(ocene.Povzetek.Stevilo == 1 ? "ocena" : ocene.Povzetek.Stevilo == 2 ? "oceni" : ocene.Povzetek.Stevilo <= 4 ? "ocene" : "ocen"))</a>
+                    </p>
+                }
 
                 <h2 class="h5 mt-4">Opis</h2>
                 <p>@(string.IsNullOrWhiteSpace(prostor.Opis) ? "Upravljalec še ni dodal opisa." : prostor.Opis)</p>
+
+                @* ---------- Ocene in mnenja (US-34) ---------- *@
+                <h2 class="h5 mt-4" id="ocene">Ocene in mnenja</h2>
+                @if (ocene.Povzetek.Stevilo == 0)
+                {
+                    <p class="text-muted">Prostor še nima ocen.</p>
+                }
+                else
+                {
+                    <p>
+                        Povprečna ocena <strong>@ocene.Povzetek.PovprecjeOpis</strong> / 5
+                        <partial name="_Zvezdice" model="ocene.Povzetek.Povprecje" />
+                    </p>
+                }
+
+                @if (ocene.LahkoOceni)
+                {
+                    <form asp-controller="Ocene" asp-action="Oddaj" asp-route-id="@prostor.Id" method="post" class="border rounded p-3 mb-3">
+                        <div class="fw-semibold mb-2">@(ocene.Moja is null ? "Ocenite prostor" : "Spremenite svojo oceno")</div>
+                        <div class="mb-2">
+                            @for (var i = Ocena.Najvec; i >= Ocena.Najmanj; i--)
+                            {
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="Vrednost" id="ocena-@i" value="@i" required
+                                           checked="@(ocene.Moja?.Vrednost == i)" />
+                                    <label class="form-check-label" for="ocena-@i">@i <i class="bi bi-star-fill text-warning"></i></label>
+                                </div>
+                            }
+                        </div>
+                        <textarea name="Mnenje" class="form-control mb-2" rows="2" maxlength="1000"
+                                  placeholder="Vaše mnenje (neobvezno)">@ocene.Moja?.Mnenje</textarea>
+                        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-send"></i> Oddaj oceno</button>
+                    </form>
+                }
+                else if (User.Identity?.IsAuthenticated == true && ocene.Moja is null)
+                {
+                    <p class="small text-muted"><i class="bi bi-info-circle"></i> @Test.Services.OceneService.NiUporabe</p>
+                }
+
+                @foreach (var o in ocene.Ocene)
+                {
+                    <div class="border-top py-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <partial name="_Zvezdice" model="(double)o.Vrednost" />
+                                <strong class="ms-1">@o.Avtor</strong>
+                                <span class="small text-muted">· @o.Oddano.ToString("d. M. yyyy", sl)</span>
+                            </div>
+                            @if (o.JeMoja)
+                            {
+                                <form asp-controller="Ocene" asp-action="Izbrisi" asp-route-id="@prostor.Id" method="post">
+                                    <button type="submit" class="btn btn-link btn-sm text-danger p-0">Izbriši mojo oceno</button>
+                                </form>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(o.Mnenje))
+                        {
+                            <p class="mb-0 mt-1">@o.Mnenje</p>
+                        }
+                    </div>
+                }
             </div>
         </div>
     </div>
