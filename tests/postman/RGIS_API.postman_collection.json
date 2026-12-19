@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -196,6 +196,50 @@
     },
     {
       "key": "referencaE",
+      "value": ""
+    },
+    {
+      "key": "teznoId",
+      "value": ""
+    },
+    {
+      "key": "danG",
+      "value": ""
+    },
+    {
+      "key": "danH",
+      "value": ""
+    },
+    {
+      "key": "danK",
+      "value": ""
+    },
+    {
+      "key": "datumG",
+      "value": ""
+    },
+    {
+      "key": "datumH",
+      "value": ""
+    },
+    {
+      "key": "datumK",
+      "value": ""
+    },
+    {
+      "key": "obDnevihG",
+      "value": ""
+    },
+    {
+      "key": "obDnevihH",
+      "value": ""
+    },
+    {
+      "key": "obDnevihK",
+      "value": ""
+    },
+    {
+      "key": "cenaId",
       "value": ""
     }
   ],
@@ -6553,6 +6597,692 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/vracila/placila"
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Delovni čas in ceniki",
+      "description": "Upravljalec nastavi tedenski urnik (zaprti dnevi, drugačen delovni čas po dnevih) in cenik za izbrane dni in ure; razpoložljivost, rezervacije in izračun cene to upoštevajo (US-22). Testi uporabljajo igrišče Tezno in na koncu urnik ter cenik povrnejo.",
+      "item": [
+        {
+          "name": "Poišči igrišče Tezno",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Dnevi G (zaprt), H (krajši delovni čas) in K (cenik) so čez 16, 18 in 20 dni – vedno različni dnevi v tednu.",
+                  "const imena = [\"Nedelja\", \"Ponedeljek\", \"Torek\", \"Sreda\", \"Četrtek\", \"Petek\", \"Sobota\"];",
+                  "const obDnevih = [\"ob nedeljah\", \"ob ponedeljkih\", \"ob torkih\", \"ob sredah\", \"ob četrtkih\", \"ob petkih\", \"ob sobotah\"];",
+                  "const p = n => String(n).padStart(2, '0');",
+                  "const dan = dni => { const d = new Date(); d.setDate(d.getDate() + dni); return d; };",
+                  "const datum = d => `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;",
+                  "[['G', 16], ['H', 18], ['K', 20]].forEach(([oznaka, dni]) => {",
+                  "    const d = dan(dni);",
+                  "    pm.collectionVariables.set(\"dan\" + oznaka, imena[d.getDay()]);",
+                  "    pm.collectionVariables.set(\"datum\" + oznaka, datum(d));",
+                  "    pm.collectionVariables.set(\"obDnevih\" + oznaka, obDnevih[d.getDay()]);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const tezno = pm.response.json().find(p => p.naziv === \"Nogometno igrišče Tezno\");",
+                  "pm.test(\"Igrišče Tezno obstaja\", () => pm.expect(tezno).to.be.an(\"object\"));",
+                  "pm.collectionVariables.set(\"teznoId\", tezno.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?mesto=Maribor"
+          }
+        },
+        {
+          "name": "Javni urnik prostora",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaUrnika = {",
+                  "    type: \"object\",",
+                  "    required: [\"prostorId\", \"osnovnaCenaNaUro\", \"urnik\", \"cenik\"],",
+                  "    properties: {",
+                  "        prostorId: { type: \"integer\" },",
+                  "        osnovnaCenaNaUro: { type: \"number\" },",
+                  "        urnik: { type: \"array\", minItems: 7, maxItems: 7, items: { type: \"object\", required: [\"dan\", \"danOpis\", \"zaprto\"] } },",
+                  "        cenik: { type: \"array\", items: { type: \"object\", required: [\"id\", \"dnevi\", \"dneviOpis\", \"od\", \"do\", \"cenaNaUro\"] } }",
+                  "    }",
+                  "};",
+                  "pm.test(\"Status 200 – urnik je javen\", () => pm.response.to.have.status(200));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"Urnik ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaUrnika));",
+                  "pm.test(\"Teden od ponedeljka do nedelje s privzetim delovnim časom\", () => {",
+                  "    pm.expect(u.urnik.map(d => d.dan)).to.eql([\"Ponedeljek\", \"Torek\", \"Sreda\", \"Četrtek\", \"Petek\", \"Sobota\", \"Nedelja\"]);",
+                  "    u.urnik.forEach(d => { pm.expect(d.zaprto).to.be.false; pm.expect(d.od).to.equal(\"09:00:00\"); pm.expect(d.do).to.equal(\"22:00:00\"); });",
+                  "});",
+                  "pm.test(\"Osnovna cena in prazen cenik\", () => {",
+                  "    pm.expect(u.osnovnaCenaNaUro).to.equal(50);",
+                  "    pm.expect(u.cenik).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/urnik"
+          }
+        },
+        {
+          "name": "Urnik neobstoječega prostora (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/999999/urnik"
+          }
+        },
+        {
+          "name": "Urejanje urnika brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/urnik",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dnevi\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava upravljalca za urnik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Nastavi zaprt dan in krajši delovni čas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaUrnika = {",
+                  "    type: \"object\",",
+                  "    required: [\"prostorId\", \"osnovnaCenaNaUro\", \"urnik\", \"cenik\"],",
+                  "    properties: {",
+                  "        prostorId: { type: \"integer\" },",
+                  "        osnovnaCenaNaUro: { type: \"number\" },",
+                  "        urnik: { type: \"array\", minItems: 7, maxItems: 7, items: { type: \"object\", required: [\"dan\", \"danOpis\", \"zaprto\"] } },",
+                  "        cenik: { type: \"array\", items: { type: \"object\", required: [\"id\", \"dnevi\", \"dneviOpis\", \"od\", \"do\", \"cenaNaUro\"] } }",
+                  "    }",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const u = pm.response.json();",
+                  "const dan = ime => u.urnik.find(d => d.dan === pm.collectionVariables.get(ime));",
+                  "pm.test(\"Urnik ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaUrnika));",
+                  "pm.test(\"Dan G je zaprt\", () => {",
+                  "    pm.expect(dan(\"danG\").zaprto).to.be.true;",
+                  "    pm.expect(dan(\"danG\").od).to.be.null;",
+                  "});",
+                  "pm.test(\"Dan H ima krajši delovni čas\", () => {",
+                  "    pm.expect(dan(\"danH\").od).to.equal(\"12:00:00\");",
+                  "    pm.expect(dan(\"danH\").do).to.equal(\"16:00:00\");",
+                  "});",
+                  "pm.test(\"Ostali dnevi imajo privzeti čas\", () => pm.expect(dan(\"danK\").od).to.equal(\"09:00:00\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/urnik",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dnevi\": [\n    {\n      \"dan\": \"{{danG}}\",\n      \"zaprto\": true\n    },\n    {\n      \"dan\": \"{{danH}}\",\n      \"od\": \"12:00:00\",\n      \"do\": \"16:00:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rezervacija na zaprt dan ni mogoča (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo navaja zaprt dan\", () => pm.expect(pm.response.json().title).to.equal(`Prostor je ${pm.collectionVariables.get(\"obDnevihG\")} zaprt. Izberite drug dan.`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/cena?prostorId={{teznoId}}&zacetek={{datumG}}T10:00:00&trajanjeUr=1"
+          }
+        },
+        {
+          "name": "Termin izven krajšega delovnega časa (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo navaja delovni čas dneva\", () => pm.expect(pm.response.json().title).to.equal(\"Termin mora biti v delovnem času prostora (12:00 – 16:00) in se začeti ob polni uri.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/cena?prostorId={{teznoId}}&zacetek={{datumH}}T17:00:00&trajanjeUr=1"
+          }
+        },
+        {
+          "name": "Filter razpoložljivosti izloči zaprt prostor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Igrišče Tezno na zaprt dan ni med prostimi\", () => {",
+                  "    pm.expect(pm.response.json().map(p => p.id)).to.not.include(Number(pm.collectionVariables.get(\"teznoId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori?mesto=Maribor&prostDne={{datumG}}"
+          }
+        },
+        {
+          "name": "Neveljaven delovni čas (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri koncu delovnega časa\", () => pm.expect(vseNapake).to.include(\"konec mora biti po začetku\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/urnik",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dnevi\": [\n    {\n      \"dan\": \"Ponedeljek\",\n      \"od\": \"18:00:00\",\n      \"do\": \"10:00:00\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Podvojen dan v urniku (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Vsak dan v tednu je lahko v urniku le enkrat.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/urnik",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dnevi\": [\n    {\n      \"dan\": \"Torek\",\n      \"zaprto\": true\n    },\n    {\n      \"dan\": \"Torek\",\n      \"zaprto\": true\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dodaj ceno v cenik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Cena je shranjena\", () => {",
+                  "    pm.expect(c.dnevi).to.equal(pm.collectionVariables.get(\"danK\"));",
+                  "    pm.expect(c.dneviOpis).to.equal(pm.collectionVariables.get(\"danK\").toLowerCase());",
+                  "    pm.expect(c.od).to.equal(\"18:00:00\");",
+                  "    pm.expect(c.cenaNaUro).to.equal(70);",
+                  "});",
+                  "pm.collectionVariables.set(\"cenaId\", c.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/cenik",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dnevi\": \"{{danK}}\",\n  \"od\": \"18:00:00\",\n  \"do\": \"22:00:00\",\n  \"cenaNaUro\": 70\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Izračun cene po ceniku",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Prva ura po osnovni ceni, druga po ceniku\", () => {",
+                  "    pm.expect(r.postavke.map(p => p.cena)).to.eql([50, 70]);",
+                  "    pm.expect(r.skupaj).to.equal(120);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/cena?prostorId={{teznoId}}&zacetek={{datumK}}T17:00:00&trajanjeUr=2"
+          }
+        },
+        {
+          "name": "Prekrivanje cen (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.include(\"Cena se prekriva z obstoječo postavko cenika\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/cenik",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dnevi\": \"VsiDnevi\",\n  \"od\": \"20:00:00\",\n  \"do\": \"23:00:00\",\n  \"cenaNaUro\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Neveljavna cena (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri ceni\", () => pm.expect(vseNapake).to.include(\"Cena mora biti med 0 in 1000 € na uro.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/cenik",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dnevi\": \"Vikend\",\n  \"od\": \"18:00:00\",\n  \"do\": \"20:00:00\",\n  \"cenaNaUro\": 5000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Spremeni ceno v ceniku",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nova cena je shranjena\", () => pm.expect(pm.response.json().cenaNaUro).to.equal(90));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/cenik/{{cenaId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dnevi\": \"{{danK}}\",\n  \"od\": \"18:00:00\",\n  \"do\": \"22:00:00\",\n  \"cenaNaUro\": 90\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Izračun cene po spremembi cenika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Upoštevana je nova cena\", () => pm.expect(pm.response.json().skupaj).to.equal(140));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/cena?prostorId={{teznoId}}&zacetek={{datumK}}T17:00:00&trajanjeUr=2"
+          }
+        },
+        {
+          "name": "Javni urnik prikaže urnik in cenik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"Zaprt dan in cenik sta vidna vsem\", () => {",
+                  "    pm.expect(u.urnik.find(d => d.dan === pm.collectionVariables.get(\"danG\")).zaprto).to.be.true;",
+                  "    pm.expect(u.cenik.map(c => c.cenaNaUro)).to.eql([90]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/urnik"
+          }
+        },
+        {
+          "name": "Odstrani ceno iz cenika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/cenik/{{cenaId}}"
+          }
+        },
+        {
+          "name": "Ponovna odstranitev cene (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Postavka cenika ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/cenik/{{cenaId}}"
+          }
+        },
+        {
+          "name": "Povrni privzeti urnik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vsi dnevi so spet odprti\", () => pm.response.json().urnik.forEach(d => pm.expect(d.zaprto).to.be.false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{teznoId}}/urnik",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dnevi\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Odjava upravljalca po urniku",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
           }
         }
       ]

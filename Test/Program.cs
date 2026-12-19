@@ -11,7 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 // SQLite baza (ena datoteka, deluje lokalno, v Dockerju in na Azure).
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? "Data Source=rezervacije.db";
-builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connectionString));
+// Urnik in cenik se naložita z eno poizvedbo skupaj s prostorom (US-22).
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlite(connectionString, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SingleQuery)));
 
 // Uporabniki in vloge (ASP.NET Core Identity) – US-01, US-02, US-03.
 builder.Services
@@ -54,6 +56,7 @@ builder.Services.AddScoped<IEPostaService, EPostaService>();
 builder.Services.AddScoped<IPriljubljeniService, PriljubljeniService>();
 builder.Services.AddScoped<IPlacilaService, PlacilaService>();
 builder.Services.AddScoped<IVracilaService, VracilaService>();
+builder.Services.AddScoped<IUrnikService, UrnikService>();
 
 // Ura po slovenskem času (strežnik teče v UTC, termini so po lokalnem času).
 builder.Services.AddSingleton<TimeProvider>(new SlovenskiCas());

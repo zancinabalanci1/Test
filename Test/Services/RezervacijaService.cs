@@ -77,7 +77,7 @@ namespace Test.Services
                 return new NovaRezervacijaViewModel { Prostor = prostor, Zacetek = zacetek, Napaka = napaka };
             }
 
-            var konecDneva = DateOnly.FromDateTime(zacetek).ToDateTime(prostor.DelovniCasDo);
+            var konecDneva = DateOnly.FromDateTime(zacetek).ToDateTime(Urnik.DelovniCas(prostor, zacetek.DayOfWeek).Do);
             var zasedeno = await AktivneRezervacije(prostorId, zacetek, konecDneva).ToListAsync();
             var blokade = await BlokadeTerminovService.PrekrivajoceAsync(_db, [prostorId], zacetek, konecDneva);
 
@@ -278,16 +278,22 @@ namespace Test.Services
                 return $"Najdaljše dovoljeno trajanje rezervacije za ta prostor je {SlovenskaBesedila.Ure(prostor.NajdaljseTrajanjeUr)}.";
             }
 
-            // Delovni čas.
+            // Delovni čas na izbrani dan (US-22).
             var datum = DateOnly.FromDateTime(zacetek);
-            if (!TerminiDneva(prostor, datum).Any(t => t.Zacetek == zacetek))
+            var (odprto, od, doo) = Urnik.DelovniCas(prostor, zacetek.DayOfWeek);
+            if (!odprto)
             {
-                return $"Termin mora biti v delovnem času prostora ({prostor.DelovniCasOpis}) in se začeti ob polni uri.";
+                return $"Prostor je {Urnik.ObDnevih(Urnik.Dan(zacetek.DayOfWeek))} zaprt. Izberite drug dan.";
             }
 
-            if (zacetek.AddHours(trajanjeUr) > datum.ToDateTime(prostor.DelovniCasDo))
+            if (!TerminiDneva(prostor, datum).Any(t => t.Zacetek == zacetek))
             {
-                return $"Rezervacija se mora končati do zaprtja prostora ({prostor.DelovniCasDo.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}).";
+                return $"Termin mora biti v delovnem času prostora ({Urnik.Cas(od, doo)}) in se začeti ob polni uri.";
+            }
+
+            if (zacetek.AddHours(trajanjeUr) > datum.ToDateTime(doo))
+            {
+                return $"Rezervacija se mora končati do zaprtja prostora ({doo.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}).";
             }
 
             // US-18: termini v preteklosti.
@@ -317,10 +323,17 @@ namespace Test.Services
                 r.Konec > od);
 
         // Vsi enourni termini dneva znotraj delovnega časa prostora.
-        internal static IEnumerable<(DateTime Zacetek, DateTime Konec)> TerminiDneva(SportniProstor prostor, DateOnly datum)
+        public static IEnumerable<(DateTime Zacetek, DateTime Konec)> TerminiDneva(SportniProstor prostor, DateOnly datum)
         {
-            var zacetek = datum.ToDateTime(prostor.DelovniCasOd);
-            var konecDneva = datum.ToDateTime(prostor.DelovniCasDo);
+            // Urnik dneva (US-22); zaprt dan nima terminov.
+            var (odprto, od, doo) = Urnik.DelovniCas(prostor, datum.DayOfWeek);
+            if (!odprto)
+            {
+                yield break;
+            }
+
+            var zacetek = datum.ToDateTime(od);
+            var konecDneva = datum.ToDateTime(doo);
 
             while (zacetek + DolzinaTermina <= konecDneva)
             {

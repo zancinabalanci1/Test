@@ -18,8 +18,12 @@ namespace Test.ViewModels
 
         public DateOnly NaslednjiTeden => ZacetniDan.AddDays(Dnevi.Count);
 
-        // Ure začetkov terminov (vrstice tabele). Delovni čas je enak za vse dni.
+        // Ure začetkov terminov (vrstice tabele) za vse dni skupaj, ker je urnik lahko po dnevih različen (US-22).
         public IReadOnlyList<TimeOnly> Ure =>
-            Dnevi[0].Termini.Select(t => TimeOnly.FromDateTime(t.Zacetek)).ToList();
+            Dnevi.SelectMany(d => d.Termini).Select(t => TimeOnly.FromDateTime(t.Zacetek)).Distinct().Order().ToList();
+
+        // Termin dneva ob dani uri ali null, če je prostor takrat zaprt.
+        public static Termin? TerminOb(DanKoledarja dan, TimeOnly ura) =>
+            dan.Termini.FirstOrDefault(t => TimeOnly.FromDateTime(t.Zacetek) == ura);
     }
 }

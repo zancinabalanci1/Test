@@ -148,3 +148,8 @@ body {
 .priljubljen-gumb {
     z-index: 2;
 }
+
+/* Prazen povzetek napak se ne prikaže kot prazno opozorilo. */
+.validation-summary-valid.empty-hidden {
+    display: none;
+}

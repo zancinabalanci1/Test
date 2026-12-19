@@ -92,7 +92,13 @@
                 <h2 class="h5">Osnovni podatki</h2>
                 <dl class="row mb-0">
                     <dt class="col-6">Cena</dt>
-                    <dd class="col-6">@prostor.CenaNaUro.ToString("0.##") € / uro</dd>
+                    <dd class="col-6">
+                        @prostor.CenaNaUro.ToString("0.##") € / uro
+                        @foreach (var c in prostor.Ceniki.OrderBy(c => c.Od))
+                        {
+                            <div class="small text-muted">@Urnik.Opis(c.Dnevi) @Urnik.Cas(c.Od, c.Do): @EPostaBesedila.Znesek(c.CenaNaUro) / uro</div>
+                        }
+                    </dd>
 
                     <dt class="col-6">Vrsta</dt>
                     <dd class="col-6">@prostor.Tip.PrikaznoIme()</dd>
@@ -101,7 +107,20 @@
                     <dd class="col-6">do @prostor.Kapaciteta oseb</dd>
 
                     <dt class="col-6">Delovni čas</dt>
-                    <dd class="col-6">@prostor.DelovniCasOpis</dd>
+                    <dd class="col-6">
+                        @if (prostor.DelovniDnevi.Count == 0)
+                        {
+                            @prostor.DelovniCasOpis
+                        }
+                        else
+                        {
+                            @foreach (var dan in Urnik.Teden)
+                            {
+                                var (odprto, od, doo) = Urnik.DelovniCas(prostor, dan);
+                                <div class="small"><span class="text-capitalize">@Urnik.Ime(dan)</span>: @(odprto ? Urnik.Cas(od, doo) : "zaprto")</div>
+                            }
+                        }
+                    </dd>
 
                     <dt class="col-6">Najdaljša rezervacija</dt>
                     <dd class="col-6">@SlovenskaBesedila.Ure(prostor.NajdaljseTrajanjeUr)</dd>

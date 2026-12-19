@@ -64,6 +64,12 @@ namespace Test.Models
 
         public ICollection<Rezervacija> Rezervacije { get; set; } = new List<Rezervacija>();
 
+        // Dnevi z drugačnim delovnim časom ali zaprti dnevi (US-22).
+        public List<DelovniDan> DelovniDnevi { get; set; } = [];
+
+        // Cene za izbrane dni in ure; sicer velja CenaNaUro (US-22).
+        public List<CenovnoObdobje> Ceniki { get; set; } = [];
+
         // Delovni čas v berljivi obliki, npr. "08:00 – 22:00".
         public string DelovniCasOpis =>
             DelovniCasOd.ToString("HH:mm", CultureInfo.InvariantCulture) + " – " +

@@ -1,0 +1,155 @@
+@model UrnikViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Urnik in cenik – " + Model.Prostor.Naziv;
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+    var napaka = TempData[Test.Controllers.UporabnikiController.KljucNapake] as string;
+    var p = Model.Prostor;
+    var sl = CultureInfo.InvariantCulture;
+}
+
+@functions {
+    private static IEnumerable<DneviTedna> Izbire(DneviTedna? izbrano) =>
+        izbrano is DneviTedna d && !Urnik.IzbireDni.Contains(d) ? Urnik.IzbireDni.Append(d) : Urnik.IzbireDni;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="UpravljanjeProstorov" asp-action="Index">Moji prostori</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Urnik in cenik – @p.Naziv</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-clock-history"></i> Delovni čas in cenik</h1>
+        <p class="text-muted mb-0">
+            @p.Naziv – privzeto odprto @p.DelovniCasOpis, osnovna cena @EPostaBesedila.Znesek(p.CenaNaUro)/uro
+            (spremenite ju v <a asp-controller="UpravljanjeProstorov" asp-action="Uredi" asp-route-id="@p.Id">urejanju prostora</a>).
+        </p>
+    </div>
+    <a asp-controller="Rezervacije" asp-action="Koledar" asp-route-id="@p.Id" class="btn btn-outline-primary">
+        <i class="bi bi-calendar3"></i> Poglej koledar
+    </a>
+</div>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+@if (!string.IsNullOrEmpty(napaka))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+<div asp-validation-summary="ModelOnly" class="alert alert-danger empty-hidden"></div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h5">Tedenski urnik</h2>
+                <p class="small text-muted">Označite zaprte dni ali spremenite uro za posamezen dan. Rezervacije izven urnika niso mogoče.</p>
+                <form asp-action="Shrani" asp-route-id="@p.Id" method="post">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr><th>Dan</th><th>Zaprto</th><th>Od</th><th>Do</th></tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < Model.Urnik.Dnevi.Count; i++)
+                            {
+                                <tr>
+                                    <td class="text-capitalize">
+                                        @Urnik.Ime(Model.Urnik.Dnevi[i].Dan!.Value)
+                                        <input type="hidden" asp-for="Urnik.Dnevi[i].Dan" />
+                                    </td>
+                                    <td><input asp-for="Urnik.Dnevi[i].Zaprto" class="form-check-input" /></td>
+                                    <td><input asp-for="Urnik.Dnevi[i].Od" type="time" class="form-control form-control-sm" /></td>
+                                    <td>
+                                        <input asp-for="Urnik.Dnevi[i].Do" type="time" class="form-control form-control-sm" />
+                                        <span asp-validation-for="Urnik.Dnevi[i].Do" class="text-danger small"></span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Shrani urnik</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h5">Cenik</h2>
+                <p class="small text-muted">
+                    Cena velja za vsako uro posebej: ura v izbranem obdobju se obračuna po ceniku, ostale po osnovni ceni.
+                    Že oddane rezervacije obdržijo svojo ceno.
+                </p>
+                @if (p.Ceniki.Count == 0)
+                {
+                    <p class="text-muted mb-0">Cenik je prazen – za vse ure velja osnovna cena @EPostaBesedila.Znesek(p.CenaNaUro)/uro.</p>
+                }
+                @foreach (var c in p.Ceniki.OrderBy(c => c.Od))
+                {
+                    <div class="d-flex flex-wrap gap-2 align-items-end border rounded p-2 mb-2">
+                        <form asp-action="UrediCeno" asp-route-id="@p.Id" asp-route-cenaId="@c.Id" method="post" class="d-flex flex-wrap gap-2 align-items-end flex-grow-1">
+                            <select name="Dnevi" class="form-select form-select-sm w-auto" aria-label="Dnevi">
+                                @foreach (var d in Izbire(c.Dnevi))
+                                {
+                                    <option value="@d" selected="@(d == c.Dnevi)">@Urnik.Opis(d)</option>
+                                }
+                            </select>
+                            <input name="Od" type="time" value="@c.Od.ToString("HH:mm", sl)" class="form-control form-control-sm w-auto" aria-label="Od" />
+                            <input name="Do" type="time" value="@c.Do.ToString("HH:mm", sl)" class="form-control form-control-sm w-auto" aria-label="Do" />
+                            <div class="input-group input-group-sm w-auto">
+                                <input name="CenaNaUro" type="number" min="0" max="1000" step="0.5" value="@c.CenaNaUro.ToString("0.##", sl)" class="form-control" aria-label="Cena na uro" />
+                                <span class="input-group-text">€/uro</span>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-save"></i> Shrani</button>
+                        </form>
+                        <form asp-action="OdstraniCeno" asp-route-id="@p.Id" asp-route-cenaId="@c.Id" method="post">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Odstrani</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">Dodaj ceno</h2>
+                <form asp-action="DodajCeno" asp-route-id="@p.Id" method="post" class="row g-2 align-items-end">
+                    <div class="col-sm-4">
+                        <label asp-for="NovaCena.Dnevi" class="form-label small"></label>
+                        <select asp-for="NovaCena.Dnevi" class="form-select">
+                            @foreach (var d in Urnik.IzbireDni)
+                            {
+                                <option value="@d">@Urnik.Opis(d)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-sm-2">
+                        <label asp-for="NovaCena.Od" class="form-label small"></label>
+                        <input asp-for="NovaCena.Od" type="time" class="form-control" />
+                    </div>
+                    <div class="col-sm-2">
+                        <label asp-for="NovaCena.Do" class="form-label small"></label>
+                        <input asp-for="NovaCena.Do" type="time" class="form-control" />
+                    </div>
+                    <div class="col-sm-2">
+                        <label asp-for="NovaCena.CenaNaUro" class="form-label small"></label>
+                        <input asp-for="NovaCena.CenaNaUro" type="number" min="0" max="1000" step="0.5" class="form-control" />
+                    </div>
+                    <div class="col-sm-2 d-grid">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-plus-lg"></i> Dodaj</button>
+                    </div>
+                    <div class="col-12">
+                        <span asp-validation-for="NovaCena.Do" class="text-danger small"></span>
+                        <span asp-validation-for="NovaCena.CenaNaUro" class="text-danger small"></span>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -20,7 +20,7 @@ namespace Test.Services
 
             // Vsako uro obračunamo posebej, da lahko posebni ceniki (US-22) veljajo le za del termina.
             var postavke = Enumerable.Range(0, ure)
-                .Select(i => new PostavkaCene(zacetek.AddHours(i), zacetek.AddHours(i + 1), prostor.CenaNaUro))
+                .Select(i => new PostavkaCene(zacetek.AddHours(i), zacetek.AddHours(i + 1), Urnik.CenaUre(prostor, zacetek.AddHours(i))))
                 .ToList();
 
             return new IzracunCene(prostor.CenaNaUro, ure, postavke);

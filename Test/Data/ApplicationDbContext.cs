@@ -39,6 +39,21 @@ namespace Test.Data
                 // SQLite ne podpira decimal, zato je cena REAL.
                 entity.Property(p => p.CenaNaUro).HasConversion<double>();
                 entity.HasIndex(p => p.Mesto);
+
+                // Urnik in cenik se vedno naložita skupaj s prostorom (US-22).
+                entity.OwnsMany(p => p.DelovniDnevi, d =>
+                {
+                    d.ToTable("DelovniDnevi");
+                    d.WithOwner().HasForeignKey("SportniProstorId");
+                    d.HasKey(x => x.Id);
+                });
+                entity.OwnsMany(p => p.Ceniki, c =>
+                {
+                    c.ToTable("Ceniki");
+                    c.WithOwner().HasForeignKey("SportniProstorId");
+                    c.HasKey(x => x.Id);
+                    c.Property(x => x.CenaNaUro).HasConversion<double>();
+                });
             });
 
             builder.Entity<Rezervacija>(entity =>
