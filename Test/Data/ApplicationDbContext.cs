@@ -32,6 +32,8 @@ namespace Test.Data
 
         public DbSet<Ocena> Ocene => Set<Ocena>();
 
+        public DbSet<PrijavaVsebine> Prijave => Set<PrijavaVsebine>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -153,6 +155,17 @@ namespace Test.Data
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(o => new { o.SportniProstorId, o.UporabnikId }).IsUnique();
+            });
+
+            builder.Entity<PrijavaVsebine>(entity =>
+            {
+                // Prijava ostane kot zapis tudi po odstranitvi mnenja (US-38).
+                entity.HasOne(p => p.Ocena)
+                    .WithMany()
+                    .HasForeignKey(p => p.OcenaId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                entity.HasIndex(p => p.Status);
             });
         }
     }

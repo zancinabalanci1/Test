@@ -1,0 +1,102 @@
+@model PrijaveViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Prijave neustreznih vsebin";
+    var sporocilo = TempData[Test.Controllers.RacunController.KljucSporocila] as string;
+    var napaka = TempData[Test.Controllers.RezervacijeController.KljucNapake] as string;
+    var sl = CultureInfo.InvariantCulture;
+    var zavihki = new (StatusPrijave? Status, string Ime)[]
+    {
+        (StatusPrijave.Odprta, $"V obravnavi ({Model.Odprte})"),
+        (StatusPrijave.Resena, "Ukrep izveden"),
+        (StatusPrijave.Zavrnjena, "Zavrnjene"),
+        (null, "Vse")
+    };
+}
+
+<h1 class="h3 mb-1"><i class="bi bi-flag"></i> Prijave neustreznih vsebin</h1>
+<p class="text-muted">Uporabniki prijavijo neustrezna mnenja ali uporabnike. Pri vsaki prijavi lahko mnenje odstranite oziroma uporabnika deaktivirate ali prijavo zavrnete.</p>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+@if (!string.IsNullOrEmpty(napaka))
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+
+<ul class="nav nav-tabs mb-3">
+    @foreach (var (status, ime) in zavihki)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.Status == status ? "active" : "")" asp-action="Index"
+               asp-route-status="@status" asp-route-vse="@(status is null ? "true" : null)">@ime</a>
+        </li>
+    }
+</ul>
+
+@if (Model.Prijave.Count == 0)
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-shield-check display-6"></i>
+        <p class="mt-2">Ni prijav v tem pogledu.</p>
+    </div>
+}
+
+@foreach (var (p, prijavitelj) in Model.Prijave)
+{
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                <div>
+                    <span class="badge @(p.Vrsta == VrstaPrijave.Ocena ? "text-bg-warning" : "text-bg-danger")">@p.Vrsta.PrikaznoIme()</span>
+                    <span class="badge text-bg-light">@p.Razlog.PrikaznoIme()</span>
+                    <span class="badge @(p.Status == StatusPrijave.Odprta ? "text-bg-primary" : p.Status == StatusPrijave.Resena ? "text-bg-success" : "text-bg-secondary")">@p.Status.PrikaznoIme()</span>
+                </div>
+                <div class="small text-muted">#@p.Id · @p.Oddano.ToString("d. M. yyyy HH:mm", sl) · prijavil(a) @(string.IsNullOrEmpty(prijavitelj) ? "neznan uporabnik" : prijavitelj)</div>
+            </div>
+            <dl class="row small mb-2">
+                <dt class="col-sm-3">Prijavljen uporabnik</dt>
+                <dd class="col-sm-9">@p.Prijavljen</dd>
+                <dt class="col-sm-3">Mnenje</dt>
+                <dd class="col-sm-9">
+                    <span class="fst-italic">»@p.Vsebina«</span> – @p.Prostor
+                    @if (p.OcenaId is null)
+                    {
+                        <span class="badge text-bg-light">odstranjeno</span>
+                    }
+                </dd>
+                @if (p.Opis is not null)
+                {
+                    <dt class="col-sm-3">Opis prijavitelja</dt>
+                    <dd class="col-sm-9">@p.Opis</dd>
+                }
+                @if (p.Odlocitev is not null)
+                {
+                    <dt class="col-sm-3">Odločitev</dt>
+                    <dd class="col-sm-9">@p.Odlocitev <span class="text-muted">(@p.Obravnavano?.ToString("d. M. yyyy HH:mm", sl))</span></dd>
+                }
+            </dl>
+            @if (p.Status == StatusPrijave.Odprta)
+            {
+                <form asp-action="Resi" asp-route-id="@p.Id" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                    <input name="Opomba" class="form-control form-control-sm" style="max-width: 22rem" maxlength="500" placeholder="Opomba (neobvezno)" />
+                    <button type="submit" name="Odlocitev" value="Odstrani" class="btn btn-danger btn-sm">
+                        @if (p.Vrsta == VrstaPrijave.Ocena)
+                        {
+                            <text><i class="bi bi-trash"></i> Odstrani mnenje</text>
+                        }
+                        else
+                        {
+                            <text><i class="bi bi-person-x"></i> Deaktiviraj uporabnika</text>
+                        }
+                    </button>
+                    <button type="submit" name="Odlocitev" value="Zavrni" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-x-circle"></i> Zavrni prijavo
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+}

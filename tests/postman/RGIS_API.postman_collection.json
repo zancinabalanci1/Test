@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -272,6 +272,18 @@
     },
     {
       "key": "zeton",
+      "value": ""
+    },
+    {
+      "key": "ocenaPrijava",
+      "value": ""
+    },
+    {
+      "key": "prijavaMnenja",
+      "value": ""
+    },
+    {
+      "key": "prijavaUporabnika",
       "value": ""
     }
   ],
@@ -9164,6 +9176,969 @@
         },
         {
           "name": "Odjava demo uporabnice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Prijava neustreznih vsebin",
+      "description": "Uporabnik prijavi neustrezno mnenje ali njegovega avtorja z razlogom in opisom; prijava se shrani, administrator pa jih pregleda in mnenje odstrani oziroma uporabnika deaktivira ali prijavo zavrne (US-38). Ana napiše mnenje o telovadnici Tabor, upravljalec ga prijavi, administrator ga na koncu odstrani.",
+      "item": [
+        {
+          "name": "Prijava Ane za mnenje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ana napiše mnenje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"ocenaPrijava\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrednost\": 1,\n  \"mnenje\": \"Najslabša telovadnica v mestu, osebje je nesramno.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Svojega mnenja ni mogoče prijaviti (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Svojega mnenja ali samega sebe ne morete prijaviti.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrsta\": \"Ocena\",\n  \"ocenaId\": {{ocenaPrijava}},\n  \"razlog\": \"Zaljivo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Odjava Ane po mnenju",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava brez prijave v sistem (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrsta\": \"Ocena\",\n  \"ocenaId\": {{ocenaPrijava}},\n  \"razlog\": \"Zaljivo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava upravljalca za prijavo vsebine",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijavi neustrezno mnenje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaPrijave = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"vrsta\", \"vrstaOpis\", \"ocenaId\", \"prijavljen\", \"vsebina\", \"prostor\", \"razlog\", \"razlogOpis\", \"oddano\", \"status\", \"statusOpis\"],",
+                  "    properties: {",
+                  "        id: { type: \"integer\" },",
+                  "        vrsta: { enum: [\"Ocena\", \"Uporabnik\"] },",
+                  "        razlog: { enum: [\"Zaljivo\", \"Zavajajoce\", \"Oglasevanje\", \"Nadlegovanje\", \"Drugo\"] },",
+                  "        status: { enum: [\"Odprta\", \"Resena\", \"Zavrnjena\"] },",
+                  "        ocenaId: { type: [\"integer\", \"null\"] },",
+                  "        opis: { type: [\"string\", \"null\"] },",
+                  "        odlocitev: { type: [\"string\", \"null\"] },",
+                  "    },",
+                  "};",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaPrijave));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Prijava je shranjena z razlogom in posnetkom vsebine\", () => {",
+                  "    pm.expect(p.vrsta).to.equal(\"Ocena\");",
+                  "    pm.expect(p.razlogOpis).to.equal(\"Žaljiva ali sovražna vsebina\");",
+                  "    pm.expect(p.opis).to.equal(\"Mnenje žali osebje telovadnice.\");",
+                  "    pm.expect(p.vsebina).to.equal(\"Ocena 1/5: Najslabša telovadnica v mestu, osebje je nesramno.\");",
+                  "    pm.expect(p.prostor).to.equal(\"Telovadnica Tabor\");",
+                  "    pm.expect(p.status).to.equal(\"Odprta\");",
+                  "});",
+                  "pm.test(\"Location kaže na prijavo\", () => pm.expect(pm.response.headers.get(\"Location\")).to.equal(`/api/prijave/${p.id}`));",
+                  "pm.collectionVariables.set(\"prijavaMnenja\", p.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrsta\": \"Ocena\",\n  \"ocenaId\": {{ocenaPrijava}},\n  \"razlog\": \"Zaljivo\",\n  \"opis\": \"  Mnenje žali osebje telovadnice.  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Isto mnenje še enkrat (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"To ste že prijavili. Prijava je v obravnavi pri administratorju.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrsta\": \"Ocena\",\n  \"ocenaId\": {{ocenaPrijava}},\n  \"razlog\": \"Zavajajoce\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijavi neustreznega uporabnika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Prijavljen je avtor mnenja\", () => {",
+                  "    pm.expect(p.vrsta).to.equal(\"Uporabnik\");",
+                  "    pm.expect(p.vrstaOpis).to.equal(\"Neustrezen uporabnik\");",
+                  "    pm.expect(p.prijavljen).to.be.a(\"string\").that.is.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"prijavaUporabnika\", p.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrsta\": \"Uporabnik\",\n  \"ocenaId\": {{ocenaPrijava}},\n  \"razlog\": \"Nadlegovanje\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Razlog »Drugo« brez opisa (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri opisu\", () => pm.expect(vseNapake).to.include(\"Pri razlogu »Drugo« na kratko opišite, kaj je narobe.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrsta\": \"Ocena\",\n  \"ocenaId\": {{ocenaPrijava}},\n  \"razlog\": \"Drugo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava brez razloga (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri razlogu\", () => pm.expect(vseNapake).to.include(\"Izberite razlog prijave.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrsta\": \"Ocena\",\n  \"ocenaId\": {{ocenaPrijava}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava neobstoječega mnenja (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Prijavljeno mnenje ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vrsta\": \"Ocena\",\n  \"ocenaId\": 999999,\n  \"razlog\": \"Zaljivo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Moje prijave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const moje = pm.response.json();",
+                  "const id = ime => Number(pm.collectionVariables.get(ime));",
+                  "pm.test(\"Obe prijavi sta v obravnavi\", () => {",
+                  "    const obe = moje.filter(p => [id(\"prijavaMnenja\"), id(\"prijavaUporabnika\")].includes(p.id));",
+                  "    pm.expect(obe).to.have.lengthOf(2);",
+                  "    obe.forEach(p => pm.expect(p.statusOpis).to.equal(\"V obravnavi\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prijave/moje"
+          }
+        },
+        {
+          "name": "Upravljalec ne vidi vseh prijav (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403 – samo administrator\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prijave"
+          }
+        },
+        {
+          "name": "Upravljalec ne more obravnavati prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave/{{prijavaMnenja}}/resitev",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"odlocitev\": \"Zavrni\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Odjava upravljalca po prijavi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava administratorja za prijave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailAdmin\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Seznam odprtih prijav",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaPrijave = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"vrsta\", \"vrstaOpis\", \"ocenaId\", \"prijavljen\", \"vsebina\", \"prostor\", \"razlog\", \"razlogOpis\", \"oddano\", \"status\", \"statusOpis\"],",
+                  "    properties: {",
+                  "        id: { type: \"integer\" },",
+                  "        vrsta: { enum: [\"Ocena\", \"Uporabnik\"] },",
+                  "        razlog: { enum: [\"Zaljivo\", \"Zavajajoce\", \"Oglasevanje\", \"Nadlegovanje\", \"Drugo\"] },",
+                  "        status: { enum: [\"Odprta\", \"Resena\", \"Zavrnjena\"] },",
+                  "        ocenaId: { type: [\"integer\", \"null\"] },",
+                  "        opis: { type: [\"string\", \"null\"] },",
+                  "        odlocitev: { type: [\"string\", \"null\"] },",
+                  "    },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const seznam = pm.response.json();",
+                  "pm.test(\"Vse prijave ustrezajo shemi\", () => pm.response.to.have.jsonSchema({ type: \"array\", items: shemaPrijave }));",
+                  "pm.test(\"Vse so v obravnavi\", () => seznam.forEach(p => pm.expect(p.status).to.equal(\"Odprta\")));",
+                  "pm.test(\"Obe novi prijavi sta na seznamu\", () => {",
+                  "    const idji = seznam.map(p => p.id);",
+                  "    pm.expect(idji).to.include(Number(pm.collectionVariables.get(\"prijavaMnenja\")));",
+                  "    pm.expect(idji).to.include(Number(pm.collectionVariables.get(\"prijavaUporabnika\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prijave?status=Odprta"
+          }
+        },
+        {
+          "name": "Podrobnosti prijave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prijava mnenja z razlogom\", () => pm.expect(pm.response.json().razlog).to.equal(\"Zaljivo\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prijave/{{prijavaMnenja}}"
+          }
+        },
+        {
+          "name": "Neobstoječa prijava (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Prijava ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prijave/999999"
+          }
+        },
+        {
+          "name": "Obravnava brez odločitve (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri odločitvi\", () => pm.expect(vseNapake).to.include(\"Izberite odločitev.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave/{{prijavaUporabnika}}/resitev",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"opomba\": \"Brez odločitve.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Zavrni prijavo uporabnika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Prijava je zavrnjena z opombo\", () => {",
+                  "    pm.expect(p.status).to.equal(\"Zavrnjena\");",
+                  "    pm.expect(p.odlocitev).to.equal(\"Enkratno mnenje ni nadlegovanje.\");",
+                  "    pm.expect(p.obravnavano).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave/{{prijavaUporabnika}}/resitev",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"odlocitev\": \"Zavrni\",\n  \"opomba\": \"Enkratno mnenje ni nadlegovanje.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Odstrani prijavljeno mnenje",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Ukrep je izveden\", () => {",
+                  "    pm.expect(p.status).to.equal(\"Resena\");",
+                  "    pm.expect(p.statusOpis).to.equal(\"Ukrep izveden\");",
+                  "    pm.expect(p.odlocitev).to.equal(\"Mnenje je odstranjeno.\");",
+                  "    pm.expect(p.ocenaId).to.be.null;",
+                  "});",
+                  "pm.test(\"Posnetek vsebine ostane zapisan\", () => pm.expect(p.vsebina).to.include(\"osebje je nesramno\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave/{{prijavaMnenja}}/resitev",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"odlocitev\": \"Odstrani\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ponovna obravnava (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Prijava je že obravnavana.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prijave/{{prijavaMnenja}}/resitev",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"odlocitev\": \"Zavrni\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Mnenje ni več prikazano",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odstranjenega mnenja ni med ocenami\", () => {",
+                  "    pm.expect(pm.response.json().ocene.map(o => o.id)).to.not.include(Number(pm.collectionVariables.get(\"ocenaPrijava\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prostori/{{taborId}}/ocene"
+          }
+        },
+        {
+          "name": "Odjava administratorja po prijavah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava upravljalca za izid prijav",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijavitelj vidi izid obravnave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const moje = pm.response.json();",
+                  "const najdi = ime => moje.find(p => p.id === Number(pm.collectionVariables.get(ime)));",
+                  "pm.test(\"Mnenje je odstranjeno, prijava uporabnika zavrnjena\", () => {",
+                  "    pm.expect(najdi(\"prijavaMnenja\").statusOpis).to.equal(\"Ukrep izveden\");",
+                  "    pm.expect(najdi(\"prijavaUporabnika\").statusOpis).to.equal(\"Zavrnjena\");",
+                  "    pm.expect(najdi(\"prijavaUporabnika\").odlocitev).to.equal(\"Enkratno mnenje ni nadlegovanje.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/prijave/moje"
+          }
+        },
+        {
+          "name": "Odjava upravljalca po izidu prijav",
           "event": [
             {
               "listen": "test",

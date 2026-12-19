@@ -175,6 +175,39 @@
                         {
                             <p class="mb-0 mt-1">@o.Mnenje</p>
                         }
+                        @if (User.Identity?.IsAuthenticated == true && !o.JeMoja)
+                        {
+                            @* Prijava neustreznega mnenja ali uporabnika (US-38) *@
+                            <a class="small text-muted" data-bs-toggle="collapse" href="#prijava-@o.Id" role="button" aria-expanded="false">
+                                <i class="bi bi-flag"></i> Prijavi
+                            </a>
+                            <div class="collapse" id="prijava-@o.Id">
+                                <form asp-controller="Prijave" asp-action="Oddaj" asp-route-prostorId="@prostor.Id" method="post" class="border rounded p-2 mt-2 small bg-light">
+                                    <input type="hidden" name="OcenaId" value="@o.Id" />
+                                    <div class="mb-2">
+                                        <span class="me-2">Prijavljam:</span>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="Vrsta" id="vrsta-ocena-@o.Id" value="Ocena" checked />
+                                            <label class="form-check-label" for="vrsta-ocena-@o.Id">to mnenje</label>
+                                        </div>
+                                        <div class="form-check form-check-inline">
+                                            <input class="form-check-input" type="radio" name="Vrsta" id="vrsta-uporabnik-@o.Id" value="Uporabnik" />
+                                            <label class="form-check-label" for="vrsta-uporabnik-@o.Id">uporabnika @o.Avtor</label>
+                                        </div>
+                                    </div>
+                                    <select name="Razlog" class="form-select form-select-sm mb-2" required>
+                                        <option value="">Izberite razlog …</option>
+                                        @foreach (var razlog in Enum.GetValues<RazlogPrijave>())
+                                        {
+                                            <option value="@razlog">@razlog.PrikaznoIme()</option>
+                                        }
+                                    </select>
+                                    <textarea name="Opis" class="form-control form-control-sm mb-2" rows="2" maxlength="500"
+                                              placeholder="Opišite, kaj je narobe (obvezno pri razlogu »Drugo«)"></textarea>
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-flag"></i> Pošlji prijavo</button>
+                                </form>
+                            </div>
+                        }
                     </div>
                 }
             </div>

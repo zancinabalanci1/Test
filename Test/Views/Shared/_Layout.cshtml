@@ -1,5 +1,6 @@
 @using System.Security.Claims
 @inject IVerifikacijaService Verifikacija
+@inject IPrijaveService Prijave
 @{
     // Opozorilo za nepotrjen e-poštni naslov (US-05).
     var nepotrjen = User.Identity?.IsAuthenticated == true
@@ -54,6 +55,16 @@
                         {
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Uporabniki" asp-action="Index"><i class="bi bi-people"></i> Uporabniki</a>
+                            </li>
+                            <li class="nav-item">
+                                @{ var odprtePrijave = await Prijave.SteviloOdprtihAsync(); }
+                                <a class="nav-link" asp-controller="Prijave" asp-action="Index">
+                                    <i class="bi bi-flag"></i> Prijave
+                                    @if (odprtePrijave > 0)
+                                    {
+                                        <span class="badge rounded-pill text-bg-danger">@odprtePrijave</span>
+                                    }
+                                </a>
                             </li>
                         }
                     </ul>
