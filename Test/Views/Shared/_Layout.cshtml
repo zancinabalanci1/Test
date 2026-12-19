@@ -1,3 +1,11 @@
+@using System.Security.Claims
+@inject IVerifikacijaService Verifikacija
+@{
+    // Opozorilo za nepotrjen e-poštni naslov (US-05).
+    var nepotrjen = User.Identity?.IsAuthenticated == true
+        && ViewContext.RouteData.Values["controller"] as string != "Verifikacija"
+        && !await Verifikacija.JePotrjenAsync(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty);
+}
 <!DOCTYPE html>
 <html lang="sl">
 <head>
@@ -53,6 +61,18 @@
                 </div>
             </div>
         </nav>
+        @if (nepotrjen)
+        {
+            <div class="alert alert-warning rounded-0 border-0 border-bottom mb-0 py-2 small">
+                <div class="container d-flex flex-wrap align-items-center gap-2">
+                    <span><i class="bi bi-envelope-exclamation"></i> Vaš e-poštni naslov še ni potrjen. Odprite povezavo, ki smo vam jo poslali v nabiralnik.</span>
+                    <a asp-controller="EPosta" asp-action="Index" class="alert-link">Odpri e-pošto</a>
+                    <form asp-controller="Verifikacija" asp-action="PosljiZnova" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">Pošlji povezavo znova</button>
+                    </form>
+                </div>
+            </div>
+        }
     </header>
 
     <main role="main" class="container py-4 flex-grow-1">

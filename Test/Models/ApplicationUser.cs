@@ -19,6 +19,15 @@ namespace Test.Models
 
         public DateTime Ustvarjen { get; set; } = DateTime.UtcNow;
 
+        // Zgoščen žeton zadnje potrditvene povezave in njena veljavnost (US-05).
+        [StringLength(64)]
+        public string? VerifikacijaZeton { get; set; }
+
+        public DateTime? VerifikacijaVelja { get; set; }
+
+        // Kdaj je uporabnik potrdil e-poštni naslov (status je v EmailConfirmed).
+        public DateTime? EPostaPotrjena { get; set; }
+
         public string PolnoIme => $"{Ime} {Priimek}".Trim();
     }
 }

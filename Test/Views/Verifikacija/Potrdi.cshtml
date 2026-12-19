@@ -1,0 +1,36 @@
+@model RezultatVerifikacije
+@{
+    ViewData["Title"] = "Potrditev e-poštnega naslova";
+    var uspeh = Model.Izid == IzidVerifikacije.Potrjeno;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm text-center">
+            <div class="card-body p-4">
+                @if (uspeh)
+                {
+                    <i class="bi bi-patch-check-fill text-success display-5"></i>
+                    <h1 class="h4 mt-2">E-poštni naslov je potrjen</h1>
+                }
+                else
+                {
+                    <i class="bi bi-x-octagon-fill text-danger display-5"></i>
+                    <h1 class="h4 mt-2">Potrditev ni uspela</h1>
+                }
+                <p class="mb-4">@Model.Sporocilo</p>
+                <div class="d-flex flex-wrap gap-2 justify-content-center">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <a asp-controller="Racun" asp-action="Profil" class="btn btn-primary"><i class="bi bi-person"></i> Moj profil</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Racun" asp-action="Prijava" class="btn btn-primary"><i class="bi bi-box-arrow-in-right"></i> Prijava</a>
+                    }
+                    <a asp-controller="Prostori" asp-action="Index" class="btn btn-outline-secondary">Športni prostori</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

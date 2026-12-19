@@ -82,5 +82,8 @@ namespace Test.ViewModels
 
         [Display(Name = "Član od")]
         public DateTime Ustvarjen { get; set; }
+
+        // Ali je e-poštni naslov potrjen (US-05).
+        public bool EPostaPotrjena { get; set; }
     }
 }

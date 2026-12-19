@@ -1,5 +1,11 @@
 @model EPostnoSporocilo
 @using System.Globalization
+@using System.Text.RegularExpressions
+@functions {
+    // Spletni naslovi v besedilu postanejo povezave (npr. potrditev e-pošte, US-05).
+    private static Microsoft.AspNetCore.Html.HtmlString ZPovezavami(string besedilo) =>
+        new(Regex.Replace(System.Net.WebUtility.HtmlEncode(besedilo), @"https?://[^\s<]+", m => $"<a href=\"{m.Value}\">{m.Value}</a>"));
+}
 @{
     ViewData["Title"] = Model.Zadeva;
 }
@@ -24,7 +30,7 @@
         </dl>
     </div>
     <div class="card-body">
-        <div class="eposta-besedilo">@Model.Besedilo</div>
+        <div class="eposta-besedilo">@ZPovezavami(Model.Besedilo)</div>
     </div>
     @if (Model.RezervacijaId is not null)
     {

@@ -40,5 +40,5 @@ namespace Test.ViewModels
     public record PrijavaApiOdgovor(string Sporocilo, string Email);
 
     // Trenutno prijavljeni uporabnik (GET /api/racun/jaz).
-    public record UporabnikDto(string Email, string Ime, string Priimek, IReadOnlyList<string> Vloge);
+    public record UporabnikDto(string Email, string Ime, string Priimek, IReadOnlyList<string> Vloge, bool EPostaPotrjena = false);
 }

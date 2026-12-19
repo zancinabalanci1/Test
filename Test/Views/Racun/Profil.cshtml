@@ -21,6 +21,19 @@
                         <div class="avatar mx-auto mb-3">@(Model.Ime.Length > 0 ? Model.Ime[..1] : "")@(Model.Priimek.Length > 0 ? Model.Priimek[..1] : "")</div>
                         <div class="fw-semibold">@Model.Ime @Model.Priimek</div>
                         <div class="text-muted small">@Model.Email</div>
+                        <div class="small mt-1">
+                            @if (Model.EPostaPotrjena)
+                            {
+                                <span class="text-success"><i class="bi bi-patch-check-fill"></i> E-poštni naslov je potrjen</span>
+                            }
+                            else
+                            {
+                                <span class="text-warning-emphasis"><i class="bi bi-exclamation-circle"></i> E-poštni naslov ni potrjen</span>
+                                <form asp-controller="Verifikacija" asp-action="PosljiZnova" method="post">
+                                    <button type="submit" class="btn btn-link btn-sm p-0">Pošlji potrditveno povezavo znova</button>
+                                </form>
+                            }
+                        </div>
                         <div class="mt-2">
                             @foreach (var vloga in Model.VlogeUporabnika)
                             {

@@ -73,7 +73,8 @@ namespace Test.Services
                 Priimek = uporabnik.Priimek,
                 Telefon = uporabnik.PhoneNumber,
                 VlogeUporabnika = (await _uporabniki.GetRolesAsync(uporabnik)).Order().ToList(),
-                Ustvarjen = uporabnik.Ustvarjen
+                Ustvarjen = uporabnik.Ustvarjen,
+                EPostaPotrjena = uporabnik.EmailConfirmed
             };
         }
 

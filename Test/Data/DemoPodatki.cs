@@ -102,7 +102,9 @@ namespace Test.Data
                 Email = email,
                 Ime = ime,
                 Priimek = priimek,
-                Aktiven = aktiven
+                Aktiven = aktiven,
+                // Demo računi imajo potrjen e-poštni naslov (US-05).
+                EmailConfirmed = true
             };
             await uporabniki.CreateAsync(uporabnik, GesloDemo);
             await uporabniki.AddToRoleAsync(uporabnik, vloga);

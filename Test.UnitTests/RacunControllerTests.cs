@@ -103,7 +103,7 @@ namespace Test.UnitTests
                 : new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, uporabnikId)], "Test");
             var httpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identiteta) };
 
-            return new RacunController(uporabniki, prijava)
+            return new RacunController(uporabniki, prijava, new LaznaVerifikacija())
             {
                 ControllerContext = new ControllerContext { HttpContext = httpContext },
                 TempData = new TempDataDictionary(httpContext, new LazniTempDataProvider()),
@@ -145,7 +145,7 @@ namespace Test.UnitTests
             Assert.AreEqual("Index", preusmeritev.ActionName);
             Assert.AreEqual("Home", preusmeritev.ControllerName);
             Assert.AreEqual("u1", prijava.Prijavljen?.Id);
-            Assert.AreEqual("Registracija je uspela. Dobrodošli, Ana!", controller.TempData[RacunController.KljucSporocila]);
+            Assert.AreEqual("Registracija je uspela. Dobrodošli, Ana! Povezavo smo poslali.", controller.TempData[RacunController.KljucSporocila]);
         }
 
         [TestMethod]

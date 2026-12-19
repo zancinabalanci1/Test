@@ -61,7 +61,7 @@ namespace Test.Controllers.Api
                 return NotFound(Napaka(StatusCodes.Status404NotFound, "Uporabnik ne obstaja."));
             }
 
-            return Ok(new UporabnikDto(profil.Email, profil.Ime, profil.Priimek, profil.VlogeUporabnika));
+            return Ok(new UporabnikDto(profil.Email, profil.Ime, profil.Priimek, profil.VlogeUporabnika, profil.EPostaPotrjena));
         }
 
         private static ProblemDetails Napaka(int status, string naslov) => new() { Status = status, Title = naslov };

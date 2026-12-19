@@ -13,11 +13,13 @@ namespace Test.Controllers
 
         private readonly IUporabnikiService _uporabniki;
         private readonly IPrijavaService _prijava;
+        private readonly IVerifikacijaService _verifikacija;
 
-        public RacunController(IUporabnikiService uporabniki, IPrijavaService prijava)
+        public RacunController(IUporabnikiService uporabniki, IPrijavaService prijava, IVerifikacijaService verifikacija)
         {
             _uporabniki = uporabniki;
             _prijava = prijava;
+            _verifikacija = verifikacija;
         }
 
         // ---------- Registracija (US-01) ----------
@@ -50,8 +52,10 @@ namespace Test.Controllers
                 return View(model);
             }
 
+            // Potrditvena povezava za e-poštni naslov (US-05).
+            var poslano = await _verifikacija.PosljiAsync(rezultat.Uporabnik!.Id, VerifikacijaService.Osnova(Request));
             await _prijava.PrijaviAsync(rezultat.Uporabnik!);
-            TempData[KljucSporocila] = $"Registracija je uspela. Dobrodošli, {rezultat.Uporabnik!.Ime}!";
+            TempData[KljucSporocila] = $"Registracija je uspela. Dobrodošli, {rezultat.Uporabnik!.Ime}! {poslano.Sporocilo}";
             return PreusmeriNazaj(model.ReturnUrl);
         }
 

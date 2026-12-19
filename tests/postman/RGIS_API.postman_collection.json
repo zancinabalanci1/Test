@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -256,6 +256,22 @@
     },
     {
       "key": "rezervacijaG",
+      "value": ""
+    },
+    {
+      "key": "emailNov",
+      "value": ""
+    },
+    {
+      "key": "novId",
+      "value": ""
+    },
+    {
+      "key": "zetonStari",
+      "value": ""
+    },
+    {
+      "key": "zeton",
       "value": ""
     }
   ],
@@ -8539,6 +8555,615 @@
         },
         {
           "name": "Odjava upravljalca po pravilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Verifikacija računa",
+      "description": "Ob registraciji uporabnik prejme sporočilo s potrditveno povezavo. Povezava je enkratna in velja 24 ur; po potrditvi se status računa shrani, neveljavna, zamenjana ali že uporabljena povezava pa je zavrnjena (US-05).",
+      "item": [
+        {
+          "name": "Registracija novega uporabnika",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Vsak zagon uporabi nov e-poštni naslov.",
+                  "pm.collectionVariables.set(\"emailNov\", `nina.kos.${Date.now()}@primer.si`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Račun je ustvarjen, e-pošta še ni potrjena\", () => {",
+                  "    pm.expect(r.email).to.equal(pm.collectionVariables.get(\"emailNov\"));",
+                  "    pm.expect(r.ePostaPotrjena).to.be.false;",
+                  "});",
+                  "pm.test(\"Sporočilo omenja poslano potrditveno povezavo\", () => {",
+                  "    pm.expect(r.sporocilo).to.equal(`Registracija je uspela. Povezavo za potrditev e-poštnega naslova smo poslali na ${r.email}.`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/registracija",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"Nina\",\n  \"priimek\": \"Kos\",\n  \"email\": \"{{emailNov}}\",\n  \"geslo\": \"{{geslo}}\",\n  \"potrditevGesla\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registracija z obstoječim naslovom (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo o zasedenem naslovu\", () => pm.expect(pm.response.json().title).to.include(\"že\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/registracija",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"Nina\",\n  \"priimek\": \"Kos\",\n  \"email\": \"{{emailNov}}\",\n  \"geslo\": \"{{geslo}}\",\n  \"potrditevGesla\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registracija z neujemajočima gesloma (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri ponovljenem geslu\", () => pm.expect(vseNapake).to.include(\"Gesli se ne ujemata.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/registracija",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ime\": \"Nina\",\n  \"priimek\": \"Kos\",\n  \"email\": \"druga.nina@primer.si\",\n  \"geslo\": \"{{geslo}}\",\n  \"potrditevGesla\": \"Drugo1234\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ponovno pošiljanje brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/verifikacija/ponovno"
+          }
+        },
+        {
+          "name": "Prijava novega uporabnika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailNov\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailNov}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Nov račun še ni potrjen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status verifikacije je shranjen kot nepotrjen\", () => pm.expect(pm.response.json().ePostaPotrjena).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/jaz"
+          }
+        },
+        {
+          "name": "Potrditveno sporočilo v nabiralniku",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sporocila = pm.response.json().filter(e => e.zadeva === \"Potrdite svoj e-poštni naslov – ŠportRezerviraj\");",
+                  "// Iz povezave v najnovejšem sporočilu preberemo uporabnika in žeton.",
+                  "const povezava = sporocila.length ? sporocila[0].besedilo.match(/https?:\\/\\/\\S+\\/Verifikacija\\/Potrdi\\?\\S+/)[0] : '';",
+                  "const parametri = Object.fromEntries(povezava.split('?')[1].split('&').map(p => p.split('=').map(decodeURIComponent)));",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Prejeto je eno potrditveno sporočilo\", () => pm.expect(sporocila).to.have.lengthOf(1));",
+                  "pm.test(\"Sporočilo je poslano na nov naslov in vsebuje povezavo\", () => {",
+                  "    pm.expect(sporocila[0].prejemnik).to.equal(pm.collectionVariables.get(\"emailNov\"));",
+                  "    pm.expect(sporocila[0].besedilo).to.include(\"Pozdravljeni, Nina,\");",
+                  "    pm.expect(sporocila[0].besedilo).to.include(\"Povezava velja 24 ur in jo lahko uporabite samo enkrat.\");",
+                  "    pm.expect(parametri.zeton).to.match(/^[0-9a-f]{64}$/);",
+                  "});",
+                  "pm.collectionVariables.set(\"novId\", parametri.uporabnik);",
+                  "pm.collectionVariables.set(\"zetonStari\", parametri.zeton);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eposta"
+          }
+        },
+        {
+          "name": "Pošlji potrditveno povezavo znova",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sporočilo o poslani povezavi\", () => pm.expect(pm.response.json().sporocilo).to.include(\"smo poslali na\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/verifikacija/ponovno"
+          }
+        },
+        {
+          "name": "Nova povezava zamenja prejšnjo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const sporocila = pm.response.json().filter(e => e.zadeva === \"Potrdite svoj e-poštni naslov – ŠportRezerviraj\");",
+                  "// Iz povezave v najnovejšem sporočilu preberemo uporabnika in žeton.",
+                  "const povezava = sporocila.length ? sporocila[0].besedilo.match(/https?:\\/\\/\\S+\\/Verifikacija\\/Potrdi\\?\\S+/)[0] : '';",
+                  "const parametri = Object.fromEntries(povezava.split('?')[1].split('&').map(p => p.split('=').map(decodeURIComponent)));",
+                  "pm.test(\"V nabiralniku sta dve potrditveni sporočili\", () => pm.expect(sporocila).to.have.lengthOf(2));",
+                  "pm.test(\"Nov žeton je drugačen\", () => pm.expect(parametri.zeton).to.not.equal(pm.collectionVariables.get(\"zetonStari\")));",
+                  "pm.collectionVariables.set(\"zeton\", parametri.zeton);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eposta"
+          }
+        },
+        {
+          "name": "Potrditev s staro povezavo (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo o neveljavni povezavi\", () => pm.expect(pm.response.json().title).to.equal(\"Potrditvena povezava ni veljavna. Zahtevajte novo povezavo v svojem profilu.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/verifikacija",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uporabnikId\": \"{{novId}}\",\n  \"zeton\": \"{{zetonStari}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Potrditev z izmišljenim žetonom (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/verifikacija",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uporabnikId\": \"{{novId}}\",\n  \"zeton\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Potrditev brez žetona (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri žetonu\", () => pm.expect(vseNapake).to.include(\"Manjka potrditveni žeton.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/verifikacija",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uporabnikId\": \"{{novId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Potrdi e-poštni naslov",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Obvestilo o uspešni potrditvi\", () => {",
+                  "    pm.expect(pm.response.json().sporocilo).to.equal(`Hvala! Vaš e-poštni naslov ${pm.collectionVariables.get(\"emailNov\")} je potrjen.`);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/verifikacija",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uporabnikId\": \"{{novId}}\",\n  \"zeton\": \"{{zeton}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ponovna uporaba povezave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo o že uporabljeni povezavi\", () => pm.expect(pm.response.json().title).to.equal(\"Ta povezava ni več veljavna – vaš e-poštni naslov je že potrjen.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/verifikacija",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uporabnikId\": \"{{novId}}\",\n  \"zeton\": \"{{zeton}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Račun je potrjen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status verifikacije je shranjen\", () => pm.expect(pm.response.json().ePostaPotrjena).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/jaz"
+          }
+        },
+        {
+          "name": "Ponovno pošiljanje po potrditvi (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo, da je naslov že potrjen\", () => pm.expect(pm.response.json().title).to.equal(`Vaš e-poštni naslov ${pm.collectionVariables.get(\"emailNov\")} je že potrjen.`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/verifikacija/ponovno"
+          }
+        },
+        {
+          "name": "Odjava novega uporabnika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Demo uporabnica ima potrjen račun",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Demo račun je potrjen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Demo računi so potrjeni\", () => pm.expect(pm.response.json().ePostaPotrjena).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/jaz"
+          }
+        },
+        {
+          "name": "Odjava demo uporabnice",
           "event": [
             {
               "listen": "test",
