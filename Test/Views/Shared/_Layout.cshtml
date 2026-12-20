@@ -45,6 +45,9 @@
                         @if (User.IsInRole(Test.Models.Vloge.Upravljalec) || User.IsInRole(Test.Models.Vloge.Administrator))
                         {
                             <li class="nav-item">
+                                <a class="nav-link" asp-controller="NadzornaPlosca" asp-action="Index"><i class="bi bi-speedometer2"></i> Nadzorna plošča</a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link" asp-controller="UpravljanjeProstorov" asp-action="Index"><i class="bi bi-buildings"></i> Moji prostori</a>
                             </li>
                             <li class="nav-item">
