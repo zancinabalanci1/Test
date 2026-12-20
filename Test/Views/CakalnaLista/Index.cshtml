@@ -1,0 +1,70 @@
+@model IReadOnlyList<MestoNaCakalniListi>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Moja čakalna lista";
+    var sporocilo = TempData[Test.Controllers.RezervacijeController.KljucSporocila] as string;
+    var napaka = TempData[Test.Controllers.RezervacijeController.KljucNapake] as string;
+    var sl = CultureInfo.InvariantCulture;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-hourglass-split"></i> Moja čakalna lista</h1>
+        <p class="text-muted mb-0">Zasedeni termini, na katere čakate. Ko se termin sprosti, prejmete obvestilo in e-pošto.</p>
+    </div>
+    <a asp-controller="Rezervacije" asp-action="MojeRezervacije" class="btn btn-outline-secondary"><i class="bi bi-list-check"></i> Moje rezervacije</a>
+</div>
+
+@if (!string.IsNullOrEmpty(sporocilo))
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+@if (!string.IsNullOrEmpty(napaka))
+{
+    <div class="alert alert-warning"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+
+@if (Model.Count == 0)
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-hourglass display-6"></i>
+        <p class="mt-2">Niste na nobeni čakalni listi. Pri zasedenem terminu v koledarju razpoložljivosti kliknite »Čakalna lista«.</p>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Prostor</th><th>Termin</th><th>Mesto</th><th>Stanje</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model)
+                    {
+                        <tr>
+                            <td><a asp-controller="Prostori" asp-action="Podrobnosti" asp-route-id="@m.ProstorId">@m.Prostor</a></td>
+                            <td>@m.Zacetek.ToString("d. M. yyyy, HH:mm", sl) – @m.Konec.ToString("HH:mm", sl)</td>
+                            <td><strong>@m.Mesto.</strong> <span class="text-muted small">od @m.Cakajocih</span></td>
+                            <td>
+                                @if (m.Sproscen)
+                                {
+                                    <span class="badge text-bg-success"><i class="bi bi-bell"></i> Termin se je sprostil</span>
+                                    <a asp-controller="Rezervacije" asp-action="Koledar" asp-route-id="@m.ProstorId"
+                                       asp-route-od="@m.Zacetek.ToString("yyyy-MM-dd", sl)" class="btn btn-success btn-sm ms-1">Rezerviraj</a>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-warning">Čakate</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <form asp-action="Odstrani" asp-route-id="@m.Id" method="post">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-lg"></i> Odstrani</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

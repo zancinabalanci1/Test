@@ -9,7 +9,9 @@ namespace Test.Models
         Potrjena,
         Zavrnjena,
         Preklicana,
-        Opomnik
+        Opomnik,
+        // Termin s čakalne liste je spet prost (US-17).
+        TerminSproscen
     }
 
     // Obvestilo ali opomnik za uporabnika o njegovi rezervaciji (US-16).

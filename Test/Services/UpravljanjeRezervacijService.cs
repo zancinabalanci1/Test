@@ -124,6 +124,8 @@ namespace Test.Services
             // Zavrnjena rezervacija ni več aktivna, zato je termin spet prost.
             rezervacija!.Status = StatusRezervacije.Zavrnjena;
             rezervacija.RazlogZavrnitve = razlog;
+            // US-17: obvestimo uporabnike s čakalne liste.
+            await CakalnaListaService.ObvestiOSprostitviAsync(_db, rezervacija, Zdaj);
             return await ShraniAsync(rezervacija, VrstaObvestila.Zavrnjena, "zavrnjena");
         }
 

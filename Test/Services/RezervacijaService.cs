@@ -155,6 +155,9 @@ namespace Test.Services
             _db.Rezervacije.Add(rezervacija);
             await _db.SaveChangesAsync();
 
+            // US-17: kdor je termin rezerviral, ne čaka več nanj.
+            await CakalnaListaService.OdstraniZaRezervacijoAsync(_db, rezervacija);
+
             // US-16: obvestilo šele po shranjevanju, ko ima rezervacija Id.
             _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, VrstaObvestila.Oddana, Zdaj));
             // US-33: potrdilo o oddaji na e-pošto.
@@ -245,6 +248,8 @@ namespace Test.Services
 
             rezervacija.Status = StatusRezervacije.Preklicana;
             rezervacija.Preklicano = Zdaj;
+            // US-17: obvestimo uporabnike s čakalne liste.
+            await CakalnaListaService.ObvestiOSprostitviAsync(_db, rezervacija, Zdaj);
             _db.Obvestila.Add(ObvestilaBesedila.Ustvari(rezervacija, VrstaObvestila.Preklicana, Zdaj));
             await EPostaBesedila.DodajAsync(_db, rezervacija, VrstaObvestila.Preklicana, Zdaj);
             await _db.SaveChangesAsync();

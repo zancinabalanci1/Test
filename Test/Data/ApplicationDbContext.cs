@@ -34,6 +34,8 @@ namespace Test.Data
 
         public DbSet<PrijavaVsebine> Prijave => Set<PrijavaVsebine>();
 
+        public DbSet<CakalnaLista> CakalneListe => Set<CakalnaLista>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -166,6 +168,17 @@ namespace Test.Data
                     .OnDelete(DeleteBehavior.SetNull);
 
                 entity.HasIndex(p => p.Status);
+            });
+
+            builder.Entity<CakalnaLista>(entity =>
+            {
+                // Čakalna lista termina se izbriše s prostorom (US-17).
+                entity.HasOne(c => c.SportniProstor)
+                    .WithMany()
+                    .HasForeignKey(c => c.SportniProstorId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(c => new { c.SportniProstorId, c.Zacetek });
             });
         }
     }

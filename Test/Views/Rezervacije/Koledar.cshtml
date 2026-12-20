@@ -136,7 +136,20 @@ else
                                     </td>
                                     break;
                                 case StanjeTermina.Zaseden:
-                                    <td class="termin-zaseden small">Zasedeno</td>
+                                    <td class="termin-zaseden small">
+                                        Zasedeno
+                                        @if (User.Identity?.IsAuthenticated == true)
+                                        {
+                                            @* Čakalna lista za zaseden termin (US-17) *@
+                                            <form asp-controller="CakalnaLista" asp-action="Prijavi" method="post" class="mt-1">
+                                                <input type="hidden" name="ProstorId" value="@Model.Prostor.Id" />
+                                                <input type="hidden" name="Zacetek" value="@termin.Zacetek.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)" />
+                                                <button type="submit" class="btn btn-link btn-sm p-0" title="Obvestite me, ko se termin sprosti">
+                                                    <i class="bi bi-hourglass-split"></i> Čakalna lista
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
                                     break;
                                 case StanjeTermina.Blokiran:
                                     <td class="termin-blokiran small" title="@termin.Razlog">

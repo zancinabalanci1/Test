@@ -9,6 +9,7 @@ namespace Test.Models
             VrstaObvestila.Potrjena => "bi-check-circle",
             VrstaObvestila.Zavrnjena => "bi-x-circle",
             VrstaObvestila.Preklicana => "bi-slash-circle",
+            VrstaObvestila.TerminSproscen => "bi-bell",
             _ => "bi-alarm"
         };
 
@@ -19,6 +20,7 @@ namespace Test.Models
             VrstaObvestila.Potrjena => "text-success",
             VrstaObvestila.Zavrnjena => "text-danger",
             VrstaObvestila.Preklicana => "text-secondary",
+            VrstaObvestila.TerminSproscen => "text-success",
             _ => "text-warning"
         };
     }
