@@ -11,7 +11,7 @@ namespace Test.Services
         public static readonly TimeSpan DolzinaTermina = TimeSpan.FromHours(1);
 
         // Statusi, ki zasedajo termin.
-        internal static readonly StatusRezervacije[] AktivniStatusi =
+        public static readonly StatusRezervacije[] AktivniStatusi =
             [StatusRezervacije.NeObdelana, StatusRezervacije.Potrjena];
 
         private readonly ApplicationDbContext _db;
@@ -265,7 +265,7 @@ namespace Test.Services
             $"{ZacetekBlokiranega} (razlog: {razlog}). Izberite drug termin.";
 
         // Pravila termina; vrne napako ali null.
-        private static string? PreveriTermin(SportniProstor prostor, DateTime zacetek, int trajanjeUr, DateTime zdaj)
+        public static string? PreveriTermin(SportniProstor prostor, DateTime zacetek, int trajanjeUr, DateTime zdaj)
         {
             // US-19: omejitev trajanja, ki jo določi upravljalec prostora.
             if (trajanjeUr < 1)

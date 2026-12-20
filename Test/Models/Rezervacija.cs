@@ -46,5 +46,21 @@ namespace Test.Models
 
         // Ali je uporabnik že videl obvestilo o odločitvi upravljalca (US-10, US-24).
         public bool ObvestiloPrebrano { get; set; } = true;
+
+        // Rezervacija, ki jo je upravljalec vnesel ročno, npr. po telefonu (US-25).
+        public bool RocniVnos { get; set; }
+
+        // Zunanja stranka brez računa v aplikaciji (US-25).
+        [StringLength(100)]
+        [Display(Name = "Stranka")]
+        public string? Stranka { get; set; }
+
+        [StringLength(100)]
+        [Display(Name = "Kontakt stranke")]
+        public string? StrankaKontakt { get; set; }
+
+        [StringLength(300)]
+        [Display(Name = "Opomba")]
+        public string? Opomba { get; set; }
     }
 }

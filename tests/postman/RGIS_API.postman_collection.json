@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -284,6 +284,26 @@
     },
     {
       "key": "prijavaUporabnika",
+      "value": ""
+    },
+    {
+      "key": "terminR",
+      "value": ""
+    },
+    {
+      "key": "terminS",
+      "value": ""
+    },
+    {
+      "key": "rezervacijaR",
+      "value": ""
+    },
+    {
+      "key": "rezervacijaS",
+      "value": ""
+    },
+    {
+      "key": "terminZgodaj",
       "value": ""
     }
   ],
@@ -10139,6 +10159,667 @@
         },
         {
           "name": "Odjava upravljalca po izidu prijav",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Ročni vnos rezervacij",
+      "description": "Upravljalec ročno vnese rezervacijo, dogovorjeno zunaj aplikacije: izbere prostor, datum, uro in trajanje ter vnese zunanjo stranko ali e-pošto registriranega uporabnika. Termin se preveri enako kot pri spletni rezervaciji, rezervacija je takoj potrjena (US-25). Uporablja igrišče Tezno na naključen dan čez 20–69 dni.",
+      "item": [
+        {
+          "name": "Ročni vnos brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Naključen dan, da se ponovni zagoni ne prekrivajo.",
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 20 + Math.floor(Math.random() * 50));",
+                  "const p = n => String(n).padStart(2, '0');",
+                  "const dan = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;",
+                  "pm.collectionVariables.set(\"terminR\", dan + \"T10:00:00\");",
+                  "pm.collectionVariables.set(\"terminS\", dan + \"T12:00:00\");",
+                  "pm.collectionVariables.set(\"terminZgodaj\", dan + \"T06:00:00\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{teznoId}},\n  \"zacetek\": \"{{terminR}}\",\n  \"stranka\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava Ane za ročni vnos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Uporabnik ne more ročno vnašati (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{teznoId}},\n  \"zacetek\": \"{{terminR}}\",\n  \"stranka\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Odjava Ane pred ročnim vnosom",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava upravljalca za ročni vnos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Vnesi rezervacijo zunanje stranke",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Rezervacija je takoj potrjena\", () => pm.expect(r.status).to.equal(\"Potrjena\"));",
+                  "pm.test(\"Shranjeni so termin in podatki stranke\", () => {",
+                  "    pm.expect(r.prostorId).to.equal(Number(pm.collectionVariables.get(\"teznoId\")));",
+                  "    pm.expect(r.zacetek).to.equal(pm.collectionVariables.get(\"terminR\"));",
+                  "    pm.expect(r.konec).to.equal(pm.collectionVariables.get(\"terminR\").replace(\"T10:\", \"T11:\"));",
+                  "    pm.expect(r.stranka).to.equal(\"Športno društvo Brezno\");",
+                  "    pm.expect(r.kontakt).to.equal(\"041 123 456\");",
+                  "    pm.expect(r.opomba).to.equal(\"Plačilo ob prihodu.\");",
+                  "    pm.expect(r.registriran).to.be.false;",
+                  "});",
+                  "pm.test(\"Cena je izračunana po ceniku\", () => pm.expect(r.cena).to.equal(50));",
+                  "pm.test(\"Location kaže na rezervacijo\", () => pm.expect(pm.response.headers.get(\"Location\")).to.equal(`/api/rezervacije/${r.id}`));",
+                  "pm.collectionVariables.set(\"rezervacijaR\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{teznoId}},\n  \"zacetek\": \"{{terminR}}\",\n  \"trajanjeUr\": 1,\n  \"stranka\": \"  Športno društvo Brezno \",\n  \"kontakt\": \"041 123 456\",\n  \"opomba\": \"Plačilo ob prihodu.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Zaseden termin (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo o zasedenem terminu\", () => pm.expect(pm.response.json().title).to.include(\"že zaseden\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{teznoId}},\n  \"zacetek\": \"{{terminR}}\",\n  \"stranka\": \"Druga stranka\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Vnesi rezervacijo registriranega uporabnika",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Rezervacija je vezana na uporabnikov račun\", () => {",
+                  "    pm.expect(r.registriran).to.be.true;",
+                  "    pm.expect(r.kontakt).to.be.null;",
+                  "    pm.expect(r.stranka).to.be.a(\"string\").that.is.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set(\"rezervacijaS\", r.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{teznoId}},\n  \"zacetek\": \"{{terminS}}\",\n  \"email\": \"{{emailUporabnik}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Brez stranke in e-pošte (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Vnesite ime stranke ali e-poštni naslov registriranega uporabnika.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{teznoId}},\n  \"zacetek\": \"{{terminS}}\",\n  \"email\": \"nihce@primer.si\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Termin v preteklosti (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo o preteklem datumu\", () => pm.expect(pm.response.json().title).to.include(\"preteklosti\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{teznoId}},\n  \"zacetek\": \"2025-01-10T10:00:00\",\n  \"stranka\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Termin izven delovnega časa (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo o delovnem času\", () => pm.expect(pm.response.json().title).to.include(\"delovnem času\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{teznoId}},\n  \"zacetek\": \"{{terminZgodaj}}\",\n  \"stranka\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Neobstoječ prostor (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Izbrani športni prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": 999999,\n  \"zacetek\": \"{{terminR}}\",\n  \"stranka\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Neveljavno trajanje (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri trajanju\", () => pm.expect(vseNapake).to.include(\"Trajanje mora biti med 1 in 12 ur.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/rocni-vnos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{teznoId}},\n  \"zacetek\": \"{{terminR}}\",\n  \"trajanjeUr\": 0,\n  \"stranka\": \"Test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upravljalec vidi stranko na seznamu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json().find(x => x.id === Number(pm.collectionVariables.get(\"rezervacijaR\")));",
+                  "pm.test(\"Ročno vnesena rezervacija je na seznamu s stranko\", () => {",
+                  "    pm.expect(r.uporabnik).to.equal(\"Športno društvo Brezno\");",
+                  "    pm.expect(r.email).to.equal(\"041 123 456\");",
+                  "    pm.expect(r.status).to.equal(\"Potrjena\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/upravljalec?vse=true"
+          }
+        },
+        {
+          "name": "Odjava upravljalca po ročnem vnosu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava Ane po ročnem vnosu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Uporabnik vidi ročno vneseno rezervacijo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json().prihajajoce.find(x => x.id === Number(pm.collectionVariables.get(\"rezervacijaS\")));",
+                  "pm.test(\"Rezervacija je med prihajajočimi in potrjena\", () => pm.expect(r.status).to.equal(\"Potrjena\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/moje"
+          }
+        },
+        {
+          "name": "Uporabnik prejme potrdilo po e-pošti",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const seznam = pm.response.json();",
+                  "const id = ime => Number(pm.collectionVariables.get(ime));",
+                  "const najdi = (ime, zacetek) => seznam.find(e => e.rezervacijaId === id(ime) && e.zadeva.startsWith(zacetek));",
+                  "const e = najdi(\"rezervacijaS\", \"Potrdilo rezervacije #\");",
+                  "pm.test(\"Potrdilo ročno vnesene rezervacije je poslano\", () => {",
+                  "    pm.expect(e.zadeva).to.equal(`Potrdilo rezervacije #${id(\"rezervacijaS\")} – Nogometno igrišče Tezno`);",
+                  "    pm.expect(e.besedilo).to.include(\"Status: Potrjena\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eposta"
+          }
+        },
+        {
+          "name": "Ana prekliče ročno vneseno rezervacijo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/{{rezervacijaS}}"
+          }
+        },
+        {
+          "name": "Odjava Ane po ročnem vnosu",
           "event": [
             {
               "listen": "test",

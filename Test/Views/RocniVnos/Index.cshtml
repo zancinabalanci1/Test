@@ -1,0 +1,86 @@
+@model RocniVnosViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Ročni vnos rezervacije";
+    var v = Model.Vnos;
+    var datum = v.Zacetek?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture)
+        ?? DateTime.Today.AddDays(1).AddHours(10).ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture);
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="UpravljanjeRezervacij" asp-action="Index">Rezervacije prostorov</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Ročni vnos</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-1"><i class="bi bi-telephone-plus"></i> Ročni vnos rezervacije</h1>
+        <p class="text-muted">
+            Vnesite rezervacijo, dogovorjeno po telefonu ali osebno. Termin preverimo enako kot pri spletni rezervaciji,
+            rezervacija pa je takoj potrjena. Če vpišete e-pošto registriranega uporabnika, prejme potrdilo in rezervacijo vidi med svojimi.
+        </p>
+
+        @if (Model.Prostori.Count == 0)
+        {
+            <div class="alert alert-info">Nimate aktivnih prostorov, za katere bi lahko vnesli rezervacijo.</div>
+        }
+        else
+        {
+            <form asp-action="Vnesi" method="post" class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <div asp-validation-summary="All" class="alert alert-danger empty-hidden"></div>
+
+                    <h2 class="h6 text-uppercase text-muted">Termin</h2>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Vnos.ProstorId" class="form-label"></label>
+                            <select asp-for="Vnos.ProstorId" class="form-select" required>
+                                <option value="">Izberite prostor …</option>
+                                @foreach (var p in Model.Prostori)
+                                {
+                                    <option value="@p.Id" selected="@(v.ProstorId == p.Id)">@p.Naziv (@p.DelovniCasOpis)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Vnos.Zacetek" class="form-label"></label>
+                            <input name="Vnos.Zacetek" id="Vnos_Zacetek" type="datetime-local" step="3600" value="@datum" class="form-control" required />
+                            <div class="form-text">Začetek ob polni uri.</div>
+                        </div>
+                        <div class="col-md-2">
+                            <label asp-for="Vnos.TrajanjeUr" class="form-label"></label>
+                            <input asp-for="Vnos.TrajanjeUr" type="number" min="1" max="12" class="form-control" />
+                        </div>
+                    </div>
+
+                    <h2 class="h6 text-uppercase text-muted">Stranka</h2>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Vnos.Email" class="form-label"></label>
+                            <input asp-for="Vnos.Email" class="form-control" placeholder="ime@primer.si" />
+                            <div class="form-text">Če ima stranka račun – sicer pustite prazno.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Vnos.Stranka" class="form-label"></label>
+                            <input asp-for="Vnos.Stranka" class="form-control" placeholder="Npr. Športno društvo Brezno" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Vnos.Kontakt" class="form-label"></label>
+                            <input asp-for="Vnos.Kontakt" class="form-control" placeholder="Npr. 041 123 456" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Vnos.Opomba" class="form-label"></label>
+                            <input asp-for="Vnos.Opomba" class="form-control" placeholder="Npr. plačilo ob prihodu" />
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white border-0 d-flex gap-2 justify-content-end pb-4 px-4">
+                    <a asp-controller="UpravljanjeRezervacij" asp-action="Index" class="btn btn-outline-secondary">Prekliči</a>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Vnesi rezervacijo</button>
+                </div>
+            </form>
+        }
+    </div>
+</div>

@@ -81,8 +81,9 @@ namespace Test.Services
                     r.Id,
                     r.SportniProstorId,
                     r.SportniProstor!.Naziv,
-                    uporabnik?.PolnoIme ?? "Neznan uporabnik",
-                    uporabnik?.Email ?? string.Empty,
+                    // Zunanja stranka ročnega vnosa nima računa (US-25).
+                    uporabnik?.PolnoIme ?? r.Stranka ?? "Neznan uporabnik",
+                    uporabnik?.Email ?? r.StrankaKontakt ?? string.Empty,
                     r.Zacetek,
                     r.Konec,
                     r.Status,
