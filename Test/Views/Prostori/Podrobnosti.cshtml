@@ -297,5 +297,24 @@
                 </a>
             </div>
         </div>
+
+        @* ---------- Vprašanje za upravljalca (US-35) ---------- *@
+        @if (User.Identity?.IsAuthenticated == true && prostor.UpravljalecId is not null
+            && prostor.UpravljalecId != User.FindFirstValue(ClaimTypes.NameIdentifier))
+        {
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-body">
+                    <h2 class="h6"><i class="bi bi-chat-dots"></i> Vprašaj upravljalca</h2>
+                    <p class="small text-muted">Sporočilo prejme upravljalec prostora. Odgovor boste videli med svojimi sporočili.</p>
+                    <form asp-controller="Pogovori" asp-action="Zacni" asp-route-id="@prostor.Id" method="post">
+                        <textarea name="Besedilo" class="form-control mb-2" rows="3" maxlength="1000" required
+                                  placeholder="Npr. ali je na voljo oprema za izposojo?" aria-label="Sporočilo upravljalcu"></textarea>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-send"></i> Pošlji sporočilo</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
     </div>
 </div>

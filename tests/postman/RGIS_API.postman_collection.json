@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca), StatistikaApiController (statistika zasedenosti – GET /api/statistika) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca), StatistikaApiController (statistika zasedenosti – GET /api/statistika), PogovoriApiController (klepet z upravljalcem – GET, POST /api/pogovori, POST /api/pogovori/{id}/sporocila) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -384,6 +384,10 @@
     },
     {
       "key": "statNaprej",
+      "value": ""
+    },
+    {
+      "key": "pogovorId",
       "value": ""
     }
   ],
@@ -13512,6 +13516,768 @@
         },
         {
           "name": "Odjava administratorja po statistiki",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Neposredno sporočanje (klepet)",
+      "description": "Uporabnik začne pogovor z upravljalcem prostora, upravljalec odgovori, oba vidita prejeta sporočila in shranjeno zgodovino; do pogovora imata dostop samo njegova udeleženca (US-35).",
+      "item": [
+        {
+          "name": "Pogovori brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori"
+          }
+        },
+        {
+          "name": "Prijava Ane za klepet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ana začne pogovor z upravljalcem dvorane Lent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaSporocila = { type: \"object\", required: [\"id\", \"posiljatelj\", \"moje\", \"besedilo\", \"poslano\", \"prebrano\"] };",
+                  "const shemaPogovora = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"prostorId\", \"prostor\", \"sogovornik\", \"semUpravljalec\", \"sporocila\"],",
+                  "    properties: { sporocila: { type: \"array\", minItems: 1, items: shemaSporocila } },",
+                  "};",
+                  "pm.test(\"Status 201 (nov pogovor) ali 200 (nadaljevanje)\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaPogovora));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Pogovor z upravljalcem prostora\", () => {",
+                  "    pm.expect(p.prostor).to.equal(\"Športna dvorana Lent\");",
+                  "    pm.expect(p.sogovornik).to.equal(\"Marko Kranjc\");",
+                  "    pm.expect(p.semUpravljalec).to.be.false;",
+                  "});",
+                  "pm.test(\"Sporočilo je shranjeno kot zadnje\", () => {",
+                  "    const zadnje = p.sporocila[p.sporocila.length - 1];",
+                  "    pm.expect(zadnje.moje).to.be.true;",
+                  "    pm.expect(zadnje.besedilo).to.equal(\"Ali je v dvorani na voljo oprema za badminton?\");",
+                  "    pm.expect(zadnje.posiljatelj).to.equal(\"Ana Novak\");",
+                  "});",
+                  "if (pm.response.code === 201) pm.test(\"Location kaže na pogovor\", () => pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/pogovori/\" + p.id));",
+                  "pm.collectionVariables.set(\"pogovorId\", p.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pogovori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"besedilo\": \"  Ali je v dvorani na voljo oprema za badminton?  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prazno sporočilo (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri besedilu\", () => pm.expect(vseNapake).to.include(\"Vnesite besedilo sporočila.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pogovori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"besedilo\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Predolgo sporočilo (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri dolžini\", () => pm.expect(vseNapake).to.include(\"Sporočilo je lahko dolgo največ 1000 znakov.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pogovori/{{pogovorId}}/sporocila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"besedilo\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Pogovor o neobstoječem prostoru (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pogovori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": 999999,\n  \"besedilo\": \"Živijo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Odjava Ane po prvem sporočilu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava upravljalca za klepet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upravljalec ima neprebrano sporočilo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Vsaj eno neprebrano sporočilo\", () => pm.expect(pm.response.json().neprebranih).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori/neprebrana"
+          }
+        },
+        {
+          "name": "Seznam pogovorov upravljalca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json().find(x => x.id === Number(pm.collectionVariables.get(\"pogovorId\")));",
+                  "pm.test(\"Pogovor z Ano je na seznamu\", () => {",
+                  "    pm.expect(p).to.be.an(\"object\");",
+                  "    pm.expect(p.sogovornik).to.equal(\"Ana Novak\");",
+                  "    pm.expect(p.semUpravljalec).to.be.true;",
+                  "    pm.expect(p.neprebranih).to.be.at.least(1);",
+                  "    pm.expect(p.zadnjeSporocilo).to.equal(\"Ali je v dvorani na voljo oprema za badminton?\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori"
+          }
+        },
+        {
+          "name": "Upravljalec odpre pogovor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaSporocila = { type: \"object\", required: [\"id\", \"posiljatelj\", \"moje\", \"besedilo\", \"poslano\", \"prebrano\"] };",
+                  "const shemaPogovora = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"prostorId\", \"prostor\", \"sogovornik\", \"semUpravljalec\", \"sporocila\"],",
+                  "    properties: { sporocila: { type: \"array\", minItems: 1, items: shemaSporocila } },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaPogovora));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Prejeto sporočilo je prebrano\", () => {",
+                  "    const zadnje = p.sporocila[p.sporocila.length - 1];",
+                  "    pm.expect(zadnje.moje).to.be.false;",
+                  "    pm.expect(zadnje.posiljatelj).to.equal(\"Ana Novak\");",
+                  "    pm.expect(zadnje.prebrano).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori/{{pogovorId}}"
+          }
+        },
+        {
+          "name": "Upravljalec odgovori",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"Odgovor je shranjen\", () => {",
+                  "    pm.expect(s.moje).to.be.true;",
+                  "    pm.expect(s.posiljatelj).to.equal(\"Marko Kranjc\");",
+                  "    pm.expect(s.besedilo).to.equal(\"Da, na voljo so loparji in žogice.\");",
+                  "    pm.expect(s.prebrano).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pogovori/{{pogovorId}}/sporocila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"besedilo\": \"Da, na voljo so loparji in žogice.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upravljalec ne more začeti pogovora o svojem prostoru (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Ta prostor upravljate sami, zato pogovora z upravljalcem ne morete začeti.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pogovori",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"besedilo\": \"Živijo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Upravljalec nima več neprebranih sporočil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Nič neprebranih\", () => pm.expect(pm.response.json().neprebranih).to.equal(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori/neprebrana"
+          }
+        },
+        {
+          "name": "Odjava upravljalca po odgovoru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava administratorja za klepet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailAdmin\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Administrator ne vidi tujega pogovora (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Do tega pogovora nimate dostopa.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori/{{pogovorId}}"
+          }
+        },
+        {
+          "name": "Administrator ne more pisati v tuj pogovor (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pogovori/{{pogovorId}}/sporocila",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"besedilo\": \"Vmešavam se.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Neobstoječ pogovor (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Pogovor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori/999999"
+          }
+        },
+        {
+          "name": "Odjava administratorja po klepetu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava Ane za odgovor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ana ima neprebran odgovor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Vsaj eno neprebrano sporočilo\", () => pm.expect(pm.response.json().neprebranih).to.be.at.least(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori/neprebrana"
+          }
+        },
+        {
+          "name": "Ana prebere odgovor in zgodovino",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaSporocila = { type: \"object\", required: [\"id\", \"posiljatelj\", \"moje\", \"besedilo\", \"poslano\", \"prebrano\"] };",
+                  "const shemaPogovora = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"prostorId\", \"prostor\", \"sogovornik\", \"semUpravljalec\", \"sporocila\"],",
+                  "    properties: { sporocila: { type: \"array\", minItems: 1, items: shemaSporocila } },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "const zadnje = p.sporocila[p.sporocila.length - 1];",
+                  "const predzadnje = p.sporocila[p.sporocila.length - 2];",
+                  "pm.test(\"Zadnji je odgovor upravljalca\", () => {",
+                  "    pm.expect(zadnje.moje).to.be.false;",
+                  "    pm.expect(zadnje.posiljatelj).to.equal(\"Marko Kranjc\");",
+                  "    pm.expect(zadnje.besedilo).to.equal(\"Da, na voljo so loparji in žogice.\");",
+                  "});",
+                  "pm.test(\"Zgodovina je shranjena in Anino vprašanje je prebrano\", () => {",
+                  "    pm.expect(predzadnje.moje).to.be.true;",
+                  "    pm.expect(predzadnje.prebrano).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori/{{pogovorId}}"
+          }
+        },
+        {
+          "name": "Ana nima več neprebranih sporočil",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Nič neprebranih\", () => pm.expect(pm.response.json().neprebranih).to.equal(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/pogovori/neprebrana"
+          }
+        },
+        {
+          "name": "Odjava Ane po klepetu",
           "event": [
             {
               "listen": "test",

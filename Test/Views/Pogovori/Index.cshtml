@@ -1,0 +1,49 @@
+@model IReadOnlyList<PogovorVrstica>
+@using System.Globalization
+@{
+    ViewData["Title"] = "Sporočila";
+    var sl = CultureInfo.InvariantCulture;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-1"><i class="bi bi-chat-dots"></i> Sporočila</h1>
+        <p class="text-muted">
+            Pogovori z upravljalci športnih prostorov oziroma z uporabniki vaših prostorov. Pogovor z upravljalcem začnete na strani prostora z gumbom »Vprašaj upravljalca«.
+        </p>
+
+        <div class="list-group shadow-sm">
+            @foreach (var p in Model)
+            {
+                <a asp-action="Pogovor" asp-route-id="@p.Id" asp-fragment="@Test.Controllers.PogovoriController.Konec"
+                   class="list-group-item list-group-item-action py-3 @(p.Neprebranih > 0 ? "fw-semibold" : "")">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div>
+                                @p.Sogovornik
+                                <span class="badge text-bg-light border fw-normal ms-1">@(p.SemUpravljalec ? "uporabnik" : "upravljalec")</span>
+                            </div>
+                            <div class="small text-muted fw-normal"><i class="bi bi-geo-alt"></i> @p.Prostor</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-muted fw-normal">@p.ZadnjaAktivnost.ToString("d. M. yyyy HH:mm", sl)</div>
+                            @if (p.Neprebranih > 0)
+                            {
+                                <span class="badge rounded-pill text-bg-primary">@p.Neprebranih nov@(p.Neprebranih == 1 ? "o" : "a")</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="small mt-1 text-body-secondary">@p.ZadnjeSporocilo</div>
+                </a>
+            }
+            @if (Model.Count == 0)
+            {
+                <div class="list-group-item text-muted py-4 text-center">
+                    <i class="bi bi-chat-square-text fs-3 d-block mb-2"></i>
+                    Nimate še nobenega pogovora.
+                    <div><a asp-controller="Prostori" asp-action="Index">Poiščite prostor</a> in vprašajte njegovega upravljalca.</div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

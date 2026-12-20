@@ -1,3 +1,5 @@
+@using System.Security.Claims
+@inject IPogovoriService Pogovori
 <ul class="navbar-nav">
     @if (User.Identity?.IsAuthenticated == true)
     {
@@ -7,6 +9,16 @@
         <li class="nav-item">
             <a class="nav-link" asp-controller="Priljubljeni" asp-action="Index" title="Priljubljeni prostori">
                 <i class="bi bi-heart"></i><span class="visually-hidden">Priljubljeni prostori</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            @{ var neprebranaSporocila = await Pogovori.NeprebranihAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!); }
+            <a class="nav-link" asp-controller="Pogovori" asp-action="Index" title="Sporočila">
+                <i class="bi bi-chat-dots"></i><span class="visually-hidden">Sporočila</span>
+                @if (neprebranaSporocila > 0)
+                {
+                    <span class="badge rounded-pill text-bg-danger">@neprebranaSporocila</span>
+                }
             </a>
         </li>
         <li class="nav-item">

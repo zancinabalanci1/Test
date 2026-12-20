@@ -1,0 +1,76 @@
+@model PogovorViewModel
+@using System.Globalization
+@{
+    var p = Model.Pogovor;
+    ViewData["Title"] = "Pogovor – " + p.Sogovornik;
+    var sl = CultureInfo.InvariantCulture;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Sporočila</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@p.Sogovornik</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <div class="fw-semibold"><i class="bi bi-person-circle"></i> @p.Sogovornik
+                    <span class="badge text-bg-light border fw-normal ms-1">@(p.SemUpravljalec ? "uporabnik" : "upravljalec")</span>
+                </div>
+                <div class="small text-muted">
+                    Športni prostor: <a asp-controller="Prostori" asp-action="Podrobnosti" asp-route-id="@p.ProstorId">@p.Prostor</a>
+                </div>
+            </div>
+            <div class="card-body bg-body-tertiary" style="max-height: 60vh; overflow-y: auto" id="sporocila">
+                @foreach (var s in p.Sporocila)
+                {
+                    <div class="d-flex mb-2 @(s.Moje ? "justify-content-end" : "justify-content-start")">
+                        <div class="rounded-3 px-3 py-2 shadow-sm @(s.Moje ? "bg-primary text-white" : "bg-white")" style="max-width: 75%">
+                            @if (!s.Moje)
+                            {
+                                <div class="small fw-semibold">@s.Posiljatelj</div>
+                            }
+                            <div style="white-space: pre-wrap">@s.Besedilo</div>
+                            <div class="small text-end @(s.Moje ? "text-white-50" : "text-muted")">
+                                @s.Poslano.ToString("d. M. HH:mm", sl)
+                                @if (s.Moje)
+                                {
+                                    <i class="bi @(s.Prebrano ? "bi-check2-all" : "bi-check2")" title="@(s.Prebrano ? "Prebrano" : "Poslano")"></i>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+                <div id="@Test.Controllers.PogovoriController.Konec"></div>
+            </div>
+            <div class="card-footer bg-white py-3">
+                @if (TempData[Test.Controllers.PogovoriController.KljucNapake] is string napaka)
+                {
+                    <div class="alert alert-danger py-2">@napaka</div>
+                }
+                <form asp-action="Poslji" asp-route-id="@p.Id" method="post" class="d-flex gap-2 align-items-end">
+                    <textarea asp-for="Sporocilo.Besedilo" class="form-control" rows="2" maxlength="1000" required
+                              placeholder="Napišite sporočilo …" aria-label="Sporočilo" id="besedilo"></textarea>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Pošlji</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Seznam sporočil pomaknemo na konec in vsakih 10 sekund preverimo, ali je prispel odgovor.
+        const okno = document.getElementById("sporocila");
+        okno.scrollTop = okno.scrollHeight;
+        const steviloSporocil = @p.Sporocila.Count;
+        setInterval(async () => {
+            if (document.getElementById("besedilo").value.trim() !== "") return;
+            const odgovor = await fetch("/api/pogovori/@p.Id", { headers: { Accept: "application/json" } });
+            if (odgovor.ok && (await odgovor.json()).sporocila.length !== steviloSporocil) location.reload();
+        }, 10000);
+    </script>
+}

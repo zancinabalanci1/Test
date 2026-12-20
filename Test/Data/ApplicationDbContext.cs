@@ -36,6 +36,10 @@ namespace Test.Data
 
         public DbSet<CakalnaLista> CakalneListe => Set<CakalnaLista>();
 
+        public DbSet<Pogovor> Pogovori => Set<Pogovor>();
+
+        public DbSet<SporociloPogovora> SporocilaPogovorov => Set<SporociloPogovora>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -180,6 +184,25 @@ namespace Test.Data
 
                 entity.HasIndex(c => new { c.SportniProstorId, c.Zacetek });
             });
+
+            builder.Entity<Pogovor>(entity =>
+            {
+                // Uporabnik ima o posameznem prostoru en pogovor; pogovori se izbrišejo s prostorom (US-35).
+                entity.HasOne(p => p.SportniProstor)
+                    .WithMany()
+                    .HasForeignKey(p => p.SportniProstorId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasMany(p => p.Sporocila)
+                    .WithOne(s => s.Pogovor)
+                    .HasForeignKey(s => s.PogovorId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(p => new { p.SportniProstorId, p.UporabnikId }).IsUnique();
+                entity.HasIndex(p => p.UpravljalecId);
+            });
+
+            builder.Entity<SporociloPogovora>(entity => entity.HasIndex(s => new { s.PogovorId, s.Poslano }));
         }
     }
 }
