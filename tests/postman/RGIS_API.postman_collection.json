@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca), StatistikaApiController (statistika zasedenosti – GET /api/statistika) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -368,6 +368,22 @@
     },
     {
       "key": "ploscaProstorov",
+      "value": ""
+    },
+    {
+      "key": "statProstorov",
+      "value": ""
+    },
+    {
+      "key": "statOd",
+      "value": ""
+    },
+    {
+      "key": "statDo",
+      "value": ""
+    },
+    {
+      "key": "statNaprej",
       "value": ""
     }
   ],
@@ -12879,6 +12895,623 @@
         },
         {
           "name": "Odjava administratorja po nadzorni plošči",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Statistika zasedenosti",
+      "description": "Upravljalec izbere prostor in časovno obdobje ter vidi število rezervacij po statusih, zasedene, proste in blokirane termine, zasedenost po prostorih in po dnevih ter vrednost potrjenih rezervacij (US-40).",
+      "item": [
+        {
+          "name": "Statistika brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika"
+          }
+        },
+        {
+          "name": "Prijava Ane za statistiko",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Uporabnik nima dostopa do statistike (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika"
+          }
+        },
+        {
+          "name": "Odjava Ane pred statistiko",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava upravljalca za statistiko",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Statistika zadnjih 30 dni (privzeto obdobje)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaZas = { type: \"object\", required: [\"terminov\", \"zasedenih\", \"blokiranih\", \"prostih\", \"odstotek\"],",
+                  "    properties: { odstotek: { type: \"number\", minimum: 0, maximum: 100 }, prostih: { type: \"integer\", minimum: 0 } } };",
+                  "const shemaStat = { type: \"object\", required: [\"skupaj\", \"cakajocih\", \"potrjenih\", \"zavrnjenih\", \"preklicanih\"] };",
+                  "const shemaStatistike = {",
+                  "    type: \"object\",",
+                  "    required: [\"od\", \"do\", \"dni\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\", \"prostori\", \"dnevi\"],",
+                  "    properties: {",
+                  "        rezervacije: shemaStat,",
+                  "        zasedenost: shemaZas,",
+                  "        prostori: { type: \"array\", items: { type: \"object\", required: [\"id\", \"naziv\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\"],",
+                  "            properties: { rezervacije: shemaStat, zasedenost: shemaZas } } },",
+                  "        dnevi: { type: \"array\", items: { type: \"object\", required: [\"datum\", \"zasedenost\"], properties: { zasedenost: shemaZas } } },",
+                  "    },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaStatistike));",
+                  "const s = pm.response.json();",
+                  "const vsota = (seznam, f) => seznam.reduce((a, x) => a + f(x), 0);",
+                  "pm.test(\"Statistika je pravilno izračunana\", () => {",
+                  "    const r = s.rezervacije, z = s.zasedenost;",
+                  "    pm.expect(r.skupaj).to.equal(r.cakajocih + r.potrjenih + r.zavrnjenih + r.preklicanih);",
+                  "    pm.expect(r.skupaj).to.equal(vsota(s.prostori, p => p.rezervacije.skupaj));",
+                  "    pm.expect(s.vrednostPotrjenih).to.be.closeTo(vsota(s.prostori, p => p.vrednostPotrjenih), 0.001);",
+                  "    pm.expect(z.terminov).to.equal(vsota(s.dnevi, d => d.zasedenost.terminov));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.dnevi, d => d.zasedenost.zasedenih));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.prostori, p => p.zasedenost.zasedenih));",
+                  "    pm.expect(z.blokiranih).to.equal(vsota(s.prostori, p => p.zasedenost.blokiranih));",
+                  "    pm.expect(z.prostih).to.equal(z.terminov - z.zasedenih - z.blokiranih);",
+                  "    const naVoljo = z.terminov - z.blokiranih;",
+                  "    pm.expect(z.odstotek).to.be.closeTo(naVoljo === 0 ? 0 : Math.round(1000 * z.zasedenih / naVoljo) / 10, 0.1);",
+                  "});",
+                  "pm.test(\"Dnevi pokrijejo celo obdobje\", () => {",
+                  "    pm.expect(s.dnevi).to.have.lengthOf(s.dni);",
+                  "    pm.expect(s.dnevi[0].datum).to.equal(s.od);",
+                  "    pm.expect(s.dnevi[s.dnevi.length - 1].datum).to.equal(s.do);",
+                  "});",
+                  "const datum = d => d.getFullYear() + \"-\" + String(d.getMonth() + 1).padStart(2, \"0\") + \"-\" + String(d.getDate()).padStart(2, \"0\");",
+                  "pm.test(\"Privzeto je zadnjih 30 dni do danes\", () => {",
+                  "    pm.expect(s.dni).to.equal(30);",
+                  "    pm.expect(s.do).to.equal(datum(new Date()));",
+                  "});",
+                  "pm.test(\"Prikazani so vsi prostori upravljalca\", () => pm.expect(s.prostori.map(p => p.naziv)).to.include(\"Športna dvorana Lent\"));",
+                  "pm.collectionVariables.set(\"statProstorov\", s.prostori.length);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika"
+          }
+        },
+        {
+          "name": "Statistika za naslednjih 30 dni",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const datum = d => d.getFullYear() + \"-\" + String(d.getMonth() + 1).padStart(2, \"0\") + \"-\" + String(d.getDate()).padStart(2, \"0\");",
+                  "const danes = new Date();",
+                  "const cez = new Date(danes.getFullYear(), danes.getMonth(), danes.getDate() + 29);",
+                  "pm.collectionVariables.set(\"statOd\", datum(danes));",
+                  "pm.collectionVariables.set(\"statDo\", datum(cez));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaZas = { type: \"object\", required: [\"terminov\", \"zasedenih\", \"blokiranih\", \"prostih\", \"odstotek\"],",
+                  "    properties: { odstotek: { type: \"number\", minimum: 0, maximum: 100 }, prostih: { type: \"integer\", minimum: 0 } } };",
+                  "const shemaStat = { type: \"object\", required: [\"skupaj\", \"cakajocih\", \"potrjenih\", \"zavrnjenih\", \"preklicanih\"] };",
+                  "const shemaStatistike = {",
+                  "    type: \"object\",",
+                  "    required: [\"od\", \"do\", \"dni\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\", \"prostori\", \"dnevi\"],",
+                  "    properties: {",
+                  "        rezervacije: shemaStat,",
+                  "        zasedenost: shemaZas,",
+                  "        prostori: { type: \"array\", items: { type: \"object\", required: [\"id\", \"naziv\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\"],",
+                  "            properties: { rezervacije: shemaStat, zasedenost: shemaZas } } },",
+                  "        dnevi: { type: \"array\", items: { type: \"object\", required: [\"datum\", \"zasedenost\"], properties: { zasedenost: shemaZas } } },",
+                  "    },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaStatistike));",
+                  "const s = pm.response.json();",
+                  "const vsota = (seznam, f) => seznam.reduce((a, x) => a + f(x), 0);",
+                  "pm.test(\"Statistika je pravilno izračunana\", () => {",
+                  "    const r = s.rezervacije, z = s.zasedenost;",
+                  "    pm.expect(r.skupaj).to.equal(r.cakajocih + r.potrjenih + r.zavrnjenih + r.preklicanih);",
+                  "    pm.expect(r.skupaj).to.equal(vsota(s.prostori, p => p.rezervacije.skupaj));",
+                  "    pm.expect(s.vrednostPotrjenih).to.be.closeTo(vsota(s.prostori, p => p.vrednostPotrjenih), 0.001);",
+                  "    pm.expect(z.terminov).to.equal(vsota(s.dnevi, d => d.zasedenost.terminov));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.dnevi, d => d.zasedenost.zasedenih));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.prostori, p => p.zasedenost.zasedenih));",
+                  "    pm.expect(z.blokiranih).to.equal(vsota(s.prostori, p => p.zasedenost.blokiranih));",
+                  "    pm.expect(z.prostih).to.equal(z.terminov - z.zasedenih - z.blokiranih);",
+                  "    const naVoljo = z.terminov - z.blokiranih;",
+                  "    pm.expect(z.odstotek).to.be.closeTo(naVoljo === 0 ? 0 : Math.round(1000 * z.zasedenih / naVoljo) / 10, 0.1);",
+                  "});",
+                  "pm.test(\"Dnevi pokrijejo celo obdobje\", () => {",
+                  "    pm.expect(s.dnevi).to.have.lengthOf(s.dni);",
+                  "    pm.expect(s.dnevi[0].datum).to.equal(s.od);",
+                  "    pm.expect(s.dnevi[s.dnevi.length - 1].datum).to.equal(s.do);",
+                  "});",
+                  "pm.test(\"Izbrano obdobje je upoštevano\", () => {",
+                  "    pm.expect(s.od).to.equal(pm.collectionVariables.get(\"statOd\"));",
+                  "    pm.expect(s.do).to.equal(pm.collectionVariables.get(\"statDo\"));",
+                  "    pm.expect(s.dni).to.equal(30);",
+                  "});",
+                  "pm.test(\"V obdobju so rezervacije in zasedeni termini\", () => {",
+                  "    pm.expect(s.rezervacije.skupaj).to.be.above(0);",
+                  "    pm.expect(s.zasedenost.zasedenih).to.be.above(0);",
+                  "    pm.expect(s.zasedenost.prostih).to.be.above(0);",
+                  "});",
+                  "pm.collectionVariables.set(\"statNaprej\", s.rezervacije.skupaj);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika?od={{statOd}}&do={{statDo}}"
+          }
+        },
+        {
+          "name": "Statistika samo dvorane Lent",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaZas = { type: \"object\", required: [\"terminov\", \"zasedenih\", \"blokiranih\", \"prostih\", \"odstotek\"],",
+                  "    properties: { odstotek: { type: \"number\", minimum: 0, maximum: 100 }, prostih: { type: \"integer\", minimum: 0 } } };",
+                  "const shemaStat = { type: \"object\", required: [\"skupaj\", \"cakajocih\", \"potrjenih\", \"zavrnjenih\", \"preklicanih\"] };",
+                  "const shemaStatistike = {",
+                  "    type: \"object\",",
+                  "    required: [\"od\", \"do\", \"dni\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\", \"prostori\", \"dnevi\"],",
+                  "    properties: {",
+                  "        rezervacije: shemaStat,",
+                  "        zasedenost: shemaZas,",
+                  "        prostori: { type: \"array\", items: { type: \"object\", required: [\"id\", \"naziv\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\"],",
+                  "            properties: { rezervacije: shemaStat, zasedenost: shemaZas } } },",
+                  "        dnevi: { type: \"array\", items: { type: \"object\", required: [\"datum\", \"zasedenost\"], properties: { zasedenost: shemaZas } } },",
+                  "    },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaStatistike));",
+                  "const s = pm.response.json();",
+                  "const vsota = (seznam, f) => seznam.reduce((a, x) => a + f(x), 0);",
+                  "pm.test(\"Statistika je pravilno izračunana\", () => {",
+                  "    const r = s.rezervacije, z = s.zasedenost;",
+                  "    pm.expect(r.skupaj).to.equal(r.cakajocih + r.potrjenih + r.zavrnjenih + r.preklicanih);",
+                  "    pm.expect(r.skupaj).to.equal(vsota(s.prostori, p => p.rezervacije.skupaj));",
+                  "    pm.expect(s.vrednostPotrjenih).to.be.closeTo(vsota(s.prostori, p => p.vrednostPotrjenih), 0.001);",
+                  "    pm.expect(z.terminov).to.equal(vsota(s.dnevi, d => d.zasedenost.terminov));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.dnevi, d => d.zasedenost.zasedenih));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.prostori, p => p.zasedenost.zasedenih));",
+                  "    pm.expect(z.blokiranih).to.equal(vsota(s.prostori, p => p.zasedenost.blokiranih));",
+                  "    pm.expect(z.prostih).to.equal(z.terminov - z.zasedenih - z.blokiranih);",
+                  "    const naVoljo = z.terminov - z.blokiranih;",
+                  "    pm.expect(z.odstotek).to.be.closeTo(naVoljo === 0 ? 0 : Math.round(1000 * z.zasedenih / naVoljo) / 10, 0.1);",
+                  "});",
+                  "pm.test(\"Dnevi pokrijejo celo obdobje\", () => {",
+                  "    pm.expect(s.dnevi).to.have.lengthOf(s.dni);",
+                  "    pm.expect(s.dnevi[0].datum).to.equal(s.od);",
+                  "    pm.expect(s.dnevi[s.dnevi.length - 1].datum).to.equal(s.do);",
+                  "});",
+                  "pm.test(\"Samo izbrani prostor\", () => {",
+                  "    pm.expect(s.prostori).to.have.lengthOf(1);",
+                  "    pm.expect(s.prostori[0].naziv).to.equal(\"Športna dvorana Lent\");",
+                  "});",
+                  "pm.test(\"Filter prostora zmanjša število rezervacij\", () => pm.expect(s.rezervacije.skupaj).to.be.at.most(Number(pm.collectionVariables.get(\"statNaprej\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika?prostorId={{lentId}}&od={{statOd}}&do={{statDo}}"
+          }
+        },
+        {
+          "name": "Statistika za obdobje brez rezervacij",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaZas = { type: \"object\", required: [\"terminov\", \"zasedenih\", \"blokiranih\", \"prostih\", \"odstotek\"],",
+                  "    properties: { odstotek: { type: \"number\", minimum: 0, maximum: 100 }, prostih: { type: \"integer\", minimum: 0 } } };",
+                  "const shemaStat = { type: \"object\", required: [\"skupaj\", \"cakajocih\", \"potrjenih\", \"zavrnjenih\", \"preklicanih\"] };",
+                  "const shemaStatistike = {",
+                  "    type: \"object\",",
+                  "    required: [\"od\", \"do\", \"dni\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\", \"prostori\", \"dnevi\"],",
+                  "    properties: {",
+                  "        rezervacije: shemaStat,",
+                  "        zasedenost: shemaZas,",
+                  "        prostori: { type: \"array\", items: { type: \"object\", required: [\"id\", \"naziv\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\"],",
+                  "            properties: { rezervacije: shemaStat, zasedenost: shemaZas } } },",
+                  "        dnevi: { type: \"array\", items: { type: \"object\", required: [\"datum\", \"zasedenost\"], properties: { zasedenost: shemaZas } } },",
+                  "    },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaStatistike));",
+                  "const s = pm.response.json();",
+                  "const vsota = (seznam, f) => seznam.reduce((a, x) => a + f(x), 0);",
+                  "pm.test(\"Statistika je pravilno izračunana\", () => {",
+                  "    const r = s.rezervacije, z = s.zasedenost;",
+                  "    pm.expect(r.skupaj).to.equal(r.cakajocih + r.potrjenih + r.zavrnjenih + r.preklicanih);",
+                  "    pm.expect(r.skupaj).to.equal(vsota(s.prostori, p => p.rezervacije.skupaj));",
+                  "    pm.expect(s.vrednostPotrjenih).to.be.closeTo(vsota(s.prostori, p => p.vrednostPotrjenih), 0.001);",
+                  "    pm.expect(z.terminov).to.equal(vsota(s.dnevi, d => d.zasedenost.terminov));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.dnevi, d => d.zasedenost.zasedenih));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.prostori, p => p.zasedenost.zasedenih));",
+                  "    pm.expect(z.blokiranih).to.equal(vsota(s.prostori, p => p.zasedenost.blokiranih));",
+                  "    pm.expect(z.prostih).to.equal(z.terminov - z.zasedenih - z.blokiranih);",
+                  "    const naVoljo = z.terminov - z.blokiranih;",
+                  "    pm.expect(z.odstotek).to.be.closeTo(naVoljo === 0 ? 0 : Math.round(1000 * z.zasedenih / naVoljo) / 10, 0.1);",
+                  "});",
+                  "pm.test(\"Dnevi pokrijejo celo obdobje\", () => {",
+                  "    pm.expect(s.dnevi).to.have.lengthOf(s.dni);",
+                  "    pm.expect(s.dnevi[0].datum).to.equal(s.od);",
+                  "    pm.expect(s.dnevi[s.dnevi.length - 1].datum).to.equal(s.do);",
+                  "});",
+                  "pm.test(\"Ni rezervacij in zasedenih terminov\", () => {",
+                  "    pm.expect(s.dni).to.equal(31);",
+                  "    pm.expect(s.rezervacije.skupaj).to.equal(0);",
+                  "    pm.expect(s.zasedenost.zasedenih).to.equal(0);",
+                  "    pm.expect(s.zasedenost.terminov).to.be.above(0);",
+                  "    pm.expect(s.vrednostPotrjenih).to.equal(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika?od=2035-01-01&do=2035-01-31"
+          }
+        },
+        {
+          "name": "Končni datum pred začetnim (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri obdobju\", () => pm.expect(vseNapake).to.include(\"Končni datum mora biti enak ali poznejši od začetnega.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika?od=2027-02-01&do=2027-01-01"
+          }
+        },
+        {
+          "name": "Predolgo obdobje (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri dolžini obdobja\", () => pm.expect(vseNapake).to.include(\"Izbrano obdobje je lahko dolgo največ 366 dni.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika?od=2027-01-01&do=2028-01-02"
+          }
+        },
+        {
+          "name": "Statistika neobstoječega prostora (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika?prostorId=999999"
+          }
+        },
+        {
+          "name": "Odjava upravljalca po statistiki",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava administratorja za statistiko",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailAdmin\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Statistika administratorja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaZas = { type: \"object\", required: [\"terminov\", \"zasedenih\", \"blokiranih\", \"prostih\", \"odstotek\"],",
+                  "    properties: { odstotek: { type: \"number\", minimum: 0, maximum: 100 }, prostih: { type: \"integer\", minimum: 0 } } };",
+                  "const shemaStat = { type: \"object\", required: [\"skupaj\", \"cakajocih\", \"potrjenih\", \"zavrnjenih\", \"preklicanih\"] };",
+                  "const shemaStatistike = {",
+                  "    type: \"object\",",
+                  "    required: [\"od\", \"do\", \"dni\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\", \"prostori\", \"dnevi\"],",
+                  "    properties: {",
+                  "        rezervacije: shemaStat,",
+                  "        zasedenost: shemaZas,",
+                  "        prostori: { type: \"array\", items: { type: \"object\", required: [\"id\", \"naziv\", \"rezervacije\", \"vrednostPotrjenih\", \"zasedenost\"],",
+                  "            properties: { rezervacije: shemaStat, zasedenost: shemaZas } } },",
+                  "        dnevi: { type: \"array\", items: { type: \"object\", required: [\"datum\", \"zasedenost\"], properties: { zasedenost: shemaZas } } },",
+                  "    },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaStatistike));",
+                  "const s = pm.response.json();",
+                  "const vsota = (seznam, f) => seznam.reduce((a, x) => a + f(x), 0);",
+                  "pm.test(\"Statistika je pravilno izračunana\", () => {",
+                  "    const r = s.rezervacije, z = s.zasedenost;",
+                  "    pm.expect(r.skupaj).to.equal(r.cakajocih + r.potrjenih + r.zavrnjenih + r.preklicanih);",
+                  "    pm.expect(r.skupaj).to.equal(vsota(s.prostori, p => p.rezervacije.skupaj));",
+                  "    pm.expect(s.vrednostPotrjenih).to.be.closeTo(vsota(s.prostori, p => p.vrednostPotrjenih), 0.001);",
+                  "    pm.expect(z.terminov).to.equal(vsota(s.dnevi, d => d.zasedenost.terminov));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.dnevi, d => d.zasedenost.zasedenih));",
+                  "    pm.expect(z.zasedenih).to.equal(vsota(s.prostori, p => p.zasedenost.zasedenih));",
+                  "    pm.expect(z.blokiranih).to.equal(vsota(s.prostori, p => p.zasedenost.blokiranih));",
+                  "    pm.expect(z.prostih).to.equal(z.terminov - z.zasedenih - z.blokiranih);",
+                  "    const naVoljo = z.terminov - z.blokiranih;",
+                  "    pm.expect(z.odstotek).to.be.closeTo(naVoljo === 0 ? 0 : Math.round(1000 * z.zasedenih / naVoljo) / 10, 0.1);",
+                  "});",
+                  "pm.test(\"Dnevi pokrijejo celo obdobje\", () => {",
+                  "    pm.expect(s.dnevi).to.have.lengthOf(s.dni);",
+                  "    pm.expect(s.dnevi[0].datum).to.equal(s.od);",
+                  "    pm.expect(s.dnevi[s.dnevi.length - 1].datum).to.equal(s.do);",
+                  "});",
+                  "pm.test(\"Administrator vidi vse prostore\", () => pm.expect(s.prostori.length).to.be.at.least(Number(pm.collectionVariables.get(\"statProstorov\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/statistika"
+          }
+        },
+        {
+          "name": "Odjava administratorja po statistiki",
           "event": [
             {
               "listen": "test",

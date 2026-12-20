@@ -1,0 +1,208 @@
+@model StatistikaViewModel
+@using System.Globalization
+@inject TimeProvider Cas
+@{
+    ViewData["Title"] = "Statistika zasedenosti";
+    var v = Model.Podatki;
+    var s = Model.Statistika;
+    var inv = CultureInfo.InvariantCulture;
+    var slo = new CultureInfo("sl-SI");
+    var danes = DateOnly.FromDateTime(Cas.GetLocalNow().DateTime);
+    var zacetekMeseca = new DateOnly(danes.Year, danes.Month, 1);
+    var hitro = new (string Naziv, DateOnly Od, DateOnly Do)[]
+    {
+        ("Zadnjih 7 dni", danes.AddDays(-6), danes),
+        ("Zadnjih 30 dni", danes.AddDays(1 - StatistikaPodatki.PrivzetoDni), danes),
+        ("Ta mesec", zacetekMeseca, zacetekMeseca.AddMonths(1).AddDays(-1)),
+        ("Prejšnji mesec", zacetekMeseca.AddMonths(-1), zacetekMeseca.AddDays(-1)),
+        ("Naslednjih 30 dni", danes, danes.AddDays(StatistikaPodatki.PrivzetoDni - 1))
+    };
+    string Datum(DateOnly d) => d.ToString("d. M. yyyy", inv);
+    string Odstotek(Zasedenost z) => z.Odstotek.ToString("0.#", slo) + " %";
+    string Barva(double odstotek) => odstotek >= 75 ? "bg-danger" : odstotek >= 40 ? "bg-warning" : "bg-success";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="NadzornaPlosca" asp-action="Index">Nadzorna plošča</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Statistika</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-1"><i class="bi bi-bar-chart-line"></i> Statistika zasedenosti</h1>
+<p class="text-muted">
+    Število rezervacij, zasedeni in prosti termini ter zasedenost vaših prostorov v izbranem obdobju.
+    Zasedenost je delež enournih terminov v delovnem času, ki jih zasedajo neobdelane ali potrjene rezervacije; blokirani termini niso všteti.
+</p>
+
+<form method="get" asp-action="Index" class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div asp-validation-summary="All" class="alert alert-danger empty-hidden"></div>
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="Podatki.ProstorId" class="form-label"></label>
+                <select name="ProstorId" class="form-select">
+                    <option value="">Vsi moji prostori</option>
+                    @foreach (var p in Model.Prostori)
+                    {
+                        <option value="@p.Id" selected="@(v.ProstorId == p.Id)">@p.Naziv</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Obdobje (datum termina)</label>
+                <div class="input-group">
+                    <input name="Od" type="date" value="@((s?.Od ?? v.Od)?.ToString("yyyy-MM-dd", inv))" class="form-control" aria-label="Od" />
+                    <span class="input-group-text">do</span>
+                    <input name="Do" type="date" value="@((s?.Do ?? v.Do)?.ToString("yyyy-MM-dd", inv))" class="form-control" aria-label="Do" />
+                </div>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Prikaži</button>
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            @foreach (var h in hitro)
+            {
+                <a asp-action="Index" asp-route-ProstorId="@v.ProstorId" asp-route-Od="@h.Od.ToString("yyyy-MM-dd", inv)" asp-route-Do="@h.Do.ToString("yyyy-MM-dd", inv)"
+                   class="btn btn-sm @(s is not null && s.Od == h.Od && s.Do == h.Do ? "btn-secondary" : "btn-outline-secondary")">@h.Naziv</a>
+            }
+        </div>
+    </div>
+</form>
+
+@if (s is not null)
+{
+    var r = s.Rezervacije;
+    var z = s.Zasedenost;
+
+    <p class="text-muted mb-2">Obdobje: <strong>@Datum(s.Od) – @Datum(s.Do)</strong> (@s.Dni dni)</p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Rezervacij v obdobju</div>
+                <div class="fs-3 fw-semibold">@r.Skupaj</div>
+                <div class="small text-muted">@r.Potrjenih potrjenih · @r.Cakajocih čaka · @r.Zavrnjenih zavrnjenih · @r.Preklicanih preklicanih</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Zasedenost</div>
+                <div class="fs-3 fw-semibold">@Odstotek(z)</div>
+                <div class="progress mt-1" role="progressbar" aria-label="Zasedenost" style="height: .5rem">
+                    <div class="progress-bar @Barva(z.Odstotek)" style="width: @z.Odstotek.ToString(inv)%"></div>
+                </div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Zasedeni termini</div>
+                <div class="fs-3 fw-semibold">@z.Zasedenih</div>
+                <div class="small text-muted">od @z.Terminov terminov v delovnem času</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Prosti termini</div>
+                <div class="fs-3 fw-semibold">@z.Prostih</div>
+                <div class="small text-muted">@z.Blokiranih blokiranih</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 shadow-sm h-100"><div class="card-body">
+                <div class="text-muted small">Vrednost potrjenih</div>
+                <div class="fs-3 fw-semibold">@EPostaBesedila.Znesek(s.VrednostPotrjenih)</div>
+            </div></div>
+        </div>
+    </div>
+
+    // Višina stolpcev je merjena glede na najbolj zaseden dan (vsaj 10 %), da so razlike vidne tudi pri nizki zasedenosti.
+    var lestvica = Math.Max(10, s.Dnevi.Max(d => d.Zasedenost.Odstotek));
+
+    <h2 class="h5">Zasedenost po dnevih</h2>
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="small text-muted mb-1">Lestvica 0–@lestvica.ToString("0.#", slo) %; podrobnosti dneva so v opisu stolpca.</div>
+            <div class="d-flex align-items-end gap-1 overflow-x-auto" style="height: 160px" aria-label="Zasedenost po dnevih">
+                @foreach (var d in s.Dnevi)
+                {
+                    var dz = d.Zasedenost;
+                    var opis = $"{d.Datum.ToString("ddd d. M.", slo)}: {dz.Zasedenih} od {dz.Terminov - dz.Blokiranih} terminov ({Odstotek(dz)})";
+                    <div class="d-flex flex-column justify-content-end h-100 bg-body-tertiary rounded-top" style="flex: 1 0 6px" title="@opis">
+                        <div class="@Barva(dz.Odstotek) rounded-top" style="height: @((100 * dz.Odstotek / lestvica).ToString("0.##", inv))%"></div>
+                    </div>
+                }
+            </div>
+            <div class="d-flex justify-content-between small text-muted mt-1">
+                <span>@s.Od.ToString("d. M.", inv)</span>
+                <span>@s.Do.ToString("d. M.", inv)</span>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="h5">Po prostorih</h2>
+    <div class="table-responsive card border-0 shadow-sm mb-4">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Prostor</th>
+                    <th class="text-end">Rezervacij</th>
+                    <th class="text-end">Potrjenih</th>
+                    <th class="text-end">Čaka</th>
+                    <th class="text-end">Zavrnjenih / preklicanih</th>
+                    <th class="text-end">Zasedeni</th>
+                    <th class="text-end">Prosti</th>
+                    <th class="text-end">Blokirani</th>
+                    <th style="min-width: 160px">Zasedenost</th>
+                    <th class="text-end">Vrednost potrjenih</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in s.Prostori)
+                {
+                    <tr>
+                        <td><a asp-action="Index" asp-route-ProstorId="@p.Id" asp-route-Od="@s.Od.ToString("yyyy-MM-dd", inv)" asp-route-Do="@s.Do.ToString("yyyy-MM-dd", inv)">@p.Naziv</a></td>
+                        <td class="text-end">@p.Rezervacije.Skupaj</td>
+                        <td class="text-end">@p.Rezervacije.Potrjenih</td>
+                        <td class="text-end">@p.Rezervacije.Cakajocih</td>
+                        <td class="text-end">@p.Rezervacije.Zavrnjenih / @p.Rezervacije.Preklicanih</td>
+                        <td class="text-end">@p.Zasedenost.Zasedenih</td>
+                        <td class="text-end">@p.Zasedenost.Prostih</td>
+                        <td class="text-end">@p.Zasedenost.Blokiranih</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="progress flex-grow-1" role="progressbar" aria-label="Zasedenost" style="height: .5rem">
+                                    <div class="progress-bar @Barva(p.Zasedenost.Odstotek)" style="width: @p.Zasedenost.Odstotek.ToString(inv)%"></div>
+                                </div>
+                                <span class="small text-nowrap">@Odstotek(p.Zasedenost)</span>
+                            </div>
+                        </td>
+                        <td class="text-end">@EPostaBesedila.Znesek(p.VrednostPotrjenih)</td>
+                    </tr>
+                }
+                @if (s.Prostori.Count == 0)
+                {
+                    <tr><td colspan="10" class="text-muted">Nimate še nobenega prostora.</td></tr>
+                }
+            </tbody>
+            @if (s.Prostori.Count > 1)
+            {
+                <tfoot class="table-light fw-semibold">
+                    <tr>
+                        <td>Skupaj</td>
+                        <td class="text-end">@r.Skupaj</td>
+                        <td class="text-end">@r.Potrjenih</td>
+                        <td class="text-end">@r.Cakajocih</td>
+                        <td class="text-end">@r.Zavrnjenih / @r.Preklicanih</td>
+                        <td class="text-end">@z.Zasedenih</td>
+                        <td class="text-end">@z.Prostih</td>
+                        <td class="text-end">@z.Blokiranih</td>
+                        <td>@Odstotek(z)</td>
+                        <td class="text-end">@EPostaBesedila.Znesek(s.VrednostPotrjenih)</td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+}
