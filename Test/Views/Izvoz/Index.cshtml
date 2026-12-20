@@ -1,0 +1,69 @@
+@model IzvozViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Izvoz rezervacij v Excel";
+    var v = Model.Izvoz;
+    var sl = CultureInfo.InvariantCulture;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="UpravljanjeRezervacij" asp-action="Index">Rezervacije prostorov</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Izvoz v Excel</li>
+    </ol>
+</nav>
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-1"><i class="bi bi-file-earmark-excel text-success"></i> Izvoz rezervacij v Excel</h1>
+        <p class="text-muted">
+            Izberite, katere rezervacije želite izvoziti. Datoteka .xlsx vsebuje številko, prostor, datum in uro, trajanje,
+            uporabnika, status, ceno, podatek o plačilu in vrsto rezervacije. Izvozite lahko samo rezervacije svojih prostorov.
+        </p>
+
+        <form asp-action="Prenesi" method="post" class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div asp-validation-summary="All" class="alert alert-danger empty-hidden"></div>
+                <div class="mb-3">
+                    <label asp-for="Izvoz.ProstorId" class="form-label"></label>
+                    <select name="Izvoz.ProstorId" class="form-select">
+                        <option value="">Vsi moji prostori</option>
+                        @foreach (var p in Model.Prostori)
+                        {
+                            <option value="@p.Id" selected="@(v.ProstorId == p.Id)">@p.Naziv</option>
+                        }
+                    </select>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Obdobje (datum termina)</label>
+                        <div class="input-group">
+                            <input name="Izvoz.Od" type="date" value="@v.Od?.ToString("yyyy-MM-dd", sl)" class="form-control" />
+                            <span class="input-group-text">do</span>
+                            <input name="Izvoz.Do" type="date" value="@v.Do?.ToString("yyyy-MM-dd", sl)" class="form-control" />
+                        </div>
+                        <div class="form-text">Prazno pomeni brez omejitve.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Izvoz.Status" class="form-label"></label>
+                        <select name="Izvoz.Status" class="form-select">
+                            <option value="">Vsi statusi</option>
+                            @foreach (var s in Enum.GetValues<StatusRezervacije>())
+                            {
+                                <option value="@s" selected="@(v.Status == s)">@s.Opis()</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="Izvoz.Kontakti" id="kontakti" value="true" checked="@v.Kontakti" />
+                    <label class="form-check-label" for="kontakti">Vključi kontaktne podatke uporabnikov (e-pošta oz. telefon stranke)</label>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-0 d-flex gap-2 justify-content-end pb-4 px-4">
+                <a asp-controller="UpravljanjeRezervacij" asp-action="Index" class="btn btn-outline-secondary">Nazaj</a>
+                <button type="submit" class="btn btn-success"><i class="bi bi-download"></i> Prenesi .xlsx</button>
+            </div>
+        </form>
+    </div>
+</div>
