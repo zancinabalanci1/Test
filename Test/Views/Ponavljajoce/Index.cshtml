@@ -1,0 +1,106 @@
+@model PonavljajoceViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Ponavljajoča rezervacija – " + Model.Prostor.Naziv;
+    var s = Model.Serija;
+    var p = Model.Prostor;
+    var sl = CultureInfo.InvariantCulture;
+    var sporocilo = ViewData["Sporocilo"] as string;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Prostori" asp-action="Index">Športni prostori</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Prostori" asp-action="Podrobnosti" asp-route-id="@p.Id">@p.Naziv</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Ponavljajoča rezervacija</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-1"><i class="bi bi-arrow-repeat"></i> Ponavljajoča rezervacija</h1>
+<p class="text-muted">
+    Rezervirajte isti termin vsak teden v izbranem obdobju (največ @SerijaPodatki.NajvecTerminov terminov), npr. za celo sezono treningov.
+    @p.Naziv je odprt @p.DelovniCasOpis, osnovna cena @EPostaBesedila.Znesek(p.CenaNaUro)/uro.
+</p>
+
+<form method="post" class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div asp-validation-summary="All" class="alert alert-danger empty-hidden"></div>
+        <input type="hidden" name="Serija.ProstorId" value="@p.Id" />
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label asp-for="Serija.Dan" class="form-label"></label>
+                <select name="Serija.Dan" class="form-select" required>
+                    <option value="">Izberite …</option>
+                    @foreach (var dan in Urnik.Teden)
+                    {
+                        <option value="@dan" selected="@(s.Dan == dan)" class="text-capitalize">@Urnik.Ime(dan)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Serija.Ura" class="form-label"></label>
+                <select name="Serija.Ura" class="form-select">
+                    @for (var ura = 0; ura < 24; ura++)
+                    {
+                        <option value="@ura" selected="@(s.Ura == ura)">@ura.ToString("00"):00</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Serija.TrajanjeUr" class="form-label"></label>
+                <input name="Serija.TrajanjeUr" type="number" min="1" max="@p.NajdaljseTrajanjeUr" value="@s.TrajanjeUr" class="form-control" />
+            </div>
+            <div class="col-md-5">
+                <label class="form-label">Obdobje</label>
+                <div class="input-group">
+                    <input name="Serija.Od" type="date" value="@s.Od?.ToString("yyyy-MM-dd", sl)" class="form-control" required />
+                    <span class="input-group-text">do</span>
+                    <input name="Serija.Do" type="date" value="@s.Do?.ToString("yyyy-MM-dd", sl)" class="form-control" required />
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer bg-white border-0 d-flex flex-wrap gap-2 justify-content-end pb-4 px-4">
+        <button type="submit" asp-action="Preveri" class="btn btn-outline-primary"><i class="bi bi-search"></i> Preveri razpoložljivost</button>
+        @if (Model.Predogled is { Prostih: > 0 } predogled)
+        {
+            <button type="submit" asp-action="Ustvari" class="btn btn-primary">
+                <i class="bi bi-calendar-check"></i> Rezerviraj proste termine (@predogled.Prostih, @EPostaBesedila.Znesek(predogled.SkupnaCena))
+            </button>
+        }
+    </div>
+</form>
+
+@if (Model.Predogled is { } pr)
+{
+    <div class="alert @(pr.Zasedenih == 0 ? "alert-success" : "alert-warning")">
+        <i class="bi @(pr.Zasedenih == 0 ? "bi-check-circle" : "bi-exclamation-triangle")"></i> @sporocilo
+    </div>
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Datum</th><th>Ura</th><th>Cena</th><th>Razpoložljivost</th></tr></thead>
+                <tbody>
+                    @foreach (var t in pr.Termini)
+                    {
+                        <tr class="@(t.Prost ? "" : "table-warning")">
+                            <td>@Urnik.Ime(Urnik.Dan(t.Zacetek.DayOfWeek)), @t.Zacetek.ToString("d. M. yyyy", sl)</td>
+                            <td>@t.Zacetek.ToString("HH:mm", sl) – @t.Konec.ToString("HH:mm", sl)</td>
+                            <td>@EPostaBesedila.Znesek(t.Cena)</td>
+                            <td>
+                                @if (t.Prost)
+                                {
+                                    <span class="text-success"><i class="bi bi-check-circle-fill"></i> prost</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger"><i class="bi bi-x-circle-fill"></i> @t.Razlog</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

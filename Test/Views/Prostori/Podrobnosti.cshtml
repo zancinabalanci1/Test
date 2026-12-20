@@ -286,6 +286,9 @@
                 </a>
                 @if (User.Identity?.IsAuthenticated == true)
                 {
+                    <a class="btn btn-outline-primary" asp-controller="Ponavljajoce" asp-action="Index" asp-route-prostorId="@prostor.Id">
+                        <i class="bi bi-arrow-repeat"></i> Ponavljajoča rezervacija
+                    </a>
                     var priljubljeni = await PriljubljeniService.IdjiAsync(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
                     <partial name="_PriljubljenGumb" model='new PriljubljenGumb(prostor.Id, priljubljeni.Contains(prostor.Id), ZBesedilom: true, Razred: "d-grid")' />
                 }

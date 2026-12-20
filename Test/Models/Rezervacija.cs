@@ -47,6 +47,10 @@ namespace Test.Models
         // Ali je uporabnik že videl obvestilo o odločitvi upravljalca (US-10, US-24).
         public bool ObvestiloPrebrano { get; set; } = true;
 
+        // Oznaka ponavljajoče se rezervacije, ki ji termin pripada (US-13).
+        [StringLength(36)]
+        public string? Serija { get; set; }
+
         // Rezervacija, ki jo je upravljalec vnesel ročno, npr. po telefonu (US-25).
         public bool RocniVnos { get; set; }
 

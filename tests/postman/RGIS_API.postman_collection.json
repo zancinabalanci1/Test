@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -304,6 +304,42 @@
     },
     {
       "key": "terminZgodaj",
+      "value": ""
+    },
+    {
+      "key": "odSerije",
+      "value": ""
+    },
+    {
+      "key": "doSerije",
+      "value": ""
+    },
+    {
+      "key": "letoSerije",
+      "value": ""
+    },
+    {
+      "key": "kratkoSerije",
+      "value": ""
+    },
+    {
+      "key": "danSerije",
+      "value": ""
+    },
+    {
+      "key": "drugiDanSerije",
+      "value": ""
+    },
+    {
+      "key": "terminKonflikt",
+      "value": ""
+    },
+    {
+      "key": "rezervacijaKonflikt",
+      "value": ""
+    },
+    {
+      "key": "rezervacijaSerije",
       "value": ""
     }
   ],
@@ -10820,6 +10856,568 @@
         },
         {
           "name": "Odjava Ane po ročnem vnosu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Ponavljajoče rezervacije",
+      "description": "Uporabnik rezervira isti termin vsak teden v izbranem obdobju. Sistem preveri razpoložljivost vseh terminov, opozori na zasedene in rezervira samo proste; serija dobi eno zbirno potrdilo (US-13). Dvorana Lent, 4 tedni ob 20:00, začetek naključno čez 70–220 dni; en termin vmes je že zaseden.",
+      "item": [
+        {
+          "name": "Preverjanje brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const p = n => String(n).padStart(2, '0');",
+                  "const iso = d => `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;",
+                  "const dni = ['Nedelja', 'Ponedeljek', 'Torek', 'Sreda', 'Četrtek', 'Petek', 'Sobota'];",
+                  "const od = new Date();",
+                  "od.setDate(od.getDate() + 70 + Math.floor(Math.random() * 150));",
+                  "const doo = new Date(od); doo.setDate(od.getDate() + 27);",
+                  "const drugi = new Date(od); drugi.setDate(od.getDate() + 7);",
+                  "const leto = new Date(od); leto.setDate(od.getDate() + 365);",
+                  "const kratko = new Date(od); kratko.setDate(od.getDate() + 2);",
+                  "pm.collectionVariables.set(\"odSerije\", iso(od));",
+                  "pm.collectionVariables.set(\"doSerije\", iso(doo));",
+                  "pm.collectionVariables.set(\"letoSerije\", iso(leto));",
+                  "pm.collectionVariables.set(\"kratkoSerije\", iso(kratko));",
+                  "pm.collectionVariables.set(\"danSerije\", dni[od.getDay()]);",
+                  "pm.collectionVariables.set(\"drugiDanSerije\", dni[(od.getDay() + 3) % 7]);",
+                  "pm.collectionVariables.set(\"terminKonflikt\", iso(drugi) + \"T20:00:00\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce/preveri",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"dan\": \"{{danSerije}}\",\n  \"ura\": 20,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{odSerije}}\",\n  \"do\": \"{{doSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava Ane za ponavljajočo rezervacijo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ana rezervira en termin iz obdobja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"rezervacijaKonflikt\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"zacetek\": \"{{terminKonflikt}}\",\n  \"trajanjeUr\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Preveri razpoložljivost serije",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Štirje tedenski termini ob 20:00\", () => {",
+                  "    pm.expect(p.termini).to.have.lengthOf(4);",
+                  "    pm.expect(p.termini[0].zacetek).to.equal(pm.collectionVariables.get(\"odSerije\") + \"T20:00:00\");",
+                  "    p.termini.forEach(t => pm.expect(t.zacetek.slice(11)).to.equal(\"20:00:00\"));",
+                  "});",
+                  "pm.test(\"Zaseden termin je označen z opozorilom\", () => {",
+                  "    pm.expect(p.termini[1].prost).to.be.false;",
+                  "    pm.expect(p.termini[1].razlog).to.equal(\"Termin je že zaseden.\");",
+                  "    pm.expect(p.prostih).to.equal(3);",
+                  "    pm.expect(p.zasedenih).to.equal(1);",
+                  "});",
+                  "pm.test(\"Skupna cena prostih terminov\", () => pm.expect(p.skupnaCena).to.equal(240));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce/preveri",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"dan\": \"{{danSerije}}\",\n  \"ura\": 20,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{odSerije}}\",\n  \"do\": \"{{doSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Rezerviraj proste termine serije",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"Rezervirani so trije prosti termini\", () => {",
+                  "    pm.expect(s.rezervacije).to.have.lengthOf(3);",
+                  "    pm.expect(s.serija).to.match(/^[0-9a-f-]{36}$/);",
+                  "    pm.expect(s.skupnaCena).to.equal(240);",
+                  "});",
+                  "pm.test(\"Zasedeni termin je izpuščen\", () => {",
+                  "    pm.expect(s.preskoceni).to.have.lengthOf(1);",
+                  "    pm.expect(s.preskoceni[0].zacetek).to.equal(pm.collectionVariables.get(\"terminKonflikt\"));",
+                  "});",
+                  "pm.collectionVariables.set(\"rezervacijaSerije\", s.rezervacije[0]);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"dan\": \"{{danSerije}}\",\n  \"ura\": 20,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{odSerije}}\",\n  \"do\": \"{{doSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Termini serije čakajo na potrditev",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json().prihajajoce.find(x => x.id === Number(pm.collectionVariables.get(\"rezervacijaSerije\")));",
+                  "pm.test(\"Prvi termin serije je shranjen\", () => {",
+                  "    pm.expect(r.status).to.equal(\"NeObdelana\");",
+                  "    pm.expect(r.zacetek).to.equal(pm.collectionVariables.get(\"odSerije\") + \"T20:00:00\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/rezervacije/moje"
+          }
+        },
+        {
+          "name": "Zbirno potrdilo serije",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const seznam = pm.response.json();",
+                  "const id = ime => Number(pm.collectionVariables.get(ime));",
+                  "const najdi = (ime, zacetek) => seznam.find(e => e.rezervacijaId === id(ime) && e.zadeva.startsWith(zacetek));",
+                  "const e = najdi(\"rezervacijaSerije\", \"Prejeli smo vašo ponavljajočo rezervacijo\");",
+                  "pm.test(\"Poslano je eno potrdilo za celo serijo\", () => {",
+                  "    pm.expect(e.zadeva).to.equal(\"Prejeli smo vašo ponavljajočo rezervacijo – Športna dvorana Lent\");",
+                  "    pm.expect(e.besedilo).to.include(\"Rezervirani termini (3):\");",
+                  "    pm.expect(e.besedilo).to.include(\"izpuščeno\");",
+                  "    pm.expect(e.besedilo).to.include(\"Skupna cena: 240 €\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eposta"
+          }
+        },
+        {
+          "name": "Ponovna serija – noben termin ni prost (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Noben termin serije ni prost. Izberite drugo uro, dan ali obdobje.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"dan\": \"{{danSerije}}\",\n  \"ura\": 20,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{odSerije}}\",\n  \"do\": \"{{doSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Končni datum pred začetnim (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri obdobju\", () => pm.expect(vseNapake).to.include(\"Končni datum mora biti enak ali poznejši od začetnega.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce/preveri",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"dan\": \"{{danSerije}}\",\n  \"ura\": 20,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{doSerije}}\",\n  \"do\": \"{{odSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Več dni hkrati (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri dnevu\", () => pm.expect(vseNapake).to.include(\"Izberite en dan v tednu.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce/preveri",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"dan\": \"Vikend\",\n  \"ura\": 20,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{odSerije}}\",\n  \"do\": \"{{doSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Predolgo obdobje (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo o največjem številu terminov\", () => pm.expect(pm.response.json().title).to.equal(\"Ponavljajoča rezervacija ima lahko največ 26 terminov. Skrajšajte obdobje.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce/preveri",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"dan\": \"{{danSerije}}\",\n  \"ura\": 20,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{odSerije}}\",\n  \"do\": \"{{letoSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Obdobje brez izbranega dne (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"V izbranem obdobju ni nobenega izbranega dne v tednu.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce/preveri",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"dan\": \"{{drugiDanSerije}}\",\n  \"ura\": 20,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{odSerije}}\",\n  \"do\": \"{{kratkoSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Neveljavna ura (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri uri\", () => pm.expect(vseNapake).to.include(\"Ura mora biti med 0 in 23.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce/preveri",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": {{lentId}},\n  \"dan\": \"{{danSerije}}\",\n  \"ura\": 25,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{odSerije}}\",\n  \"do\": \"{{doSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Neobstoječ prostor (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Izbrani športni prostor ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rezervacije/ponavljajoce/preveri",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prostorId\": 999999,\n  \"dan\": \"{{danSerije}}\",\n  \"ura\": 20,\n  \"trajanjeUr\": 1,\n  \"od\": \"{{odSerije}}\",\n  \"do\": \"{{doSerije}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Odjava Ane po ponavljajoči rezervaciji",
           "event": [
             {
               "listen": "test",
