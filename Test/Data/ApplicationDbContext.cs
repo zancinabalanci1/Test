@@ -44,6 +44,8 @@ namespace Test.Data
 
         public DbSet<PrijavaNaDogodek> PrijaveNaDogodke => Set<PrijavaNaDogodek>();
 
+        public DbSet<ZapisDnevnika> Dnevnik => Set<ZapisDnevnika>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -220,6 +222,8 @@ namespace Test.Data
             });
 
             builder.Entity<PrijavaNaDogodek>(entity => entity.HasIndex(p => new { p.DogodekId, p.UporabnikId }).IsUnique());
+
+            builder.Entity<ZapisDnevnika>(entity => entity.HasIndex(z => z.Cas));
         }
     }
 }

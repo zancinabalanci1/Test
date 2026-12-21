@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca), StatistikaApiController (statistika zasedenosti – GET /api/statistika), PogovoriApiController (klepet z upravljalcem – GET, POST /api/pogovori, POST /api/pogovori/{id}/sporocila), DogodkiApiController (javni dogodki – GET, POST /api/dogodki, objava, prijava, udeleženci), IzplacilaApiController (izplačila upravljalcem – GET /api/izplacila) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca), StatistikaApiController (statistika zasedenosti – GET /api/statistika), PogovoriApiController (klepet z upravljalcem – GET, POST /api/pogovori, POST /api/pogovori/{id}/sporocila), DogodkiApiController (javni dogodki – GET, POST /api/dogodki, objava, prijava, udeleženci), IzplacilaApiController (izplačila upravljalcem – GET /api/izplacila), DnevnikApiController (revizijska sled – GET /api/dnevnik) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -15591,6 +15591,334 @@
         },
         {
           "name": "Odjava administratorja po izplačilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 Revizijska sled (dnevnik)",
+      "description": "Sistem samodejno beleži vse spremembe (POST, PUT, PATCH, DELETE) z uporabnikom, datumom in časom ter izidom; zgodovino aktivnosti lahko pregleduje in filtrira samo administrator (US-41).",
+      "item": [
+        {
+          "name": "Dnevnik brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dnevnik"
+          }
+        },
+        {
+          "name": "Prijava Ane za dnevnik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Uporabnik nima dostopa do dnevnika (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dnevnik"
+          }
+        },
+        {
+          "name": "Odjava Ane (zapiše se v dnevnik)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava administratorja za dnevnik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailAdmin\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Zgodovina aktivnosti",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaDnevnika = {",
+                  "    type: \"object\",",
+                  "    required: [\"zapisi\", \"skupaj\", \"stran\", \"strani\"],",
+                  "    properties: { zapisi: { type: \"array\", maxItems: 50, items: { type: \"object\",",
+                  "        required: [\"id\", \"cas\", \"uporabnikId\", \"uporabnik\", \"metoda\", \"pot\", \"akcija\", \"status\", \"uspesno\"] } } },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaDnevnika));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Zabeležene so spremembe\", () => {",
+                  "    pm.expect(r.skupaj).to.be.above(0);",
+                  "    pm.expect(r.stran).to.equal(1);",
+                  "    pm.expect(r.strani).to.equal(Math.max(1, Math.ceil(r.skupaj / 50)));",
+                  "});",
+                  "pm.test(\"Najnovejši zapisi so prvi\", () => {",
+                  "    for (let i = 1; i < r.zapisi.length; i++) pm.expect(new Date(r.zapisi[i - 1].cas) >= new Date(r.zapisi[i].cas)).to.be.true;",
+                  "});",
+                  "pm.test(\"Zapisane so samo spremembe\", () => r.zapisi.forEach(z => pm.expect(z.metoda).to.be.oneOf([\"POST\", \"PUT\", \"PATCH\", \"DELETE\"])));",
+                  "pm.test(\"Zapis ima datum in čas dogodka\", () => {",
+                  "    const zadnji = new Date(r.zapisi[0].cas);",
+                  "    pm.expect(Math.abs(new Date() - zadnji)).to.be.below(24 * 3600 * 1000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dnevnik"
+          }
+        },
+        {
+          "name": "Aktivnosti uporabnice Ane",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaDnevnika = {",
+                  "    type: \"object\",",
+                  "    required: [\"zapisi\", \"skupaj\", \"stran\", \"strani\"],",
+                  "    properties: { zapisi: { type: \"array\", maxItems: 50, items: { type: \"object\",",
+                  "        required: [\"id\", \"cas\", \"uporabnikId\", \"uporabnik\", \"metoda\", \"pot\", \"akcija\", \"status\", \"uspesno\"] } } },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaDnevnika));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Vsi zapisi so Anini\", () => r.zapisi.forEach(z => pm.expect(z.uporabnik.toLowerCase()).to.include(pm.collectionVariables.get(\"emailUporabnik\"))));",
+                  "pm.test(\"Zabeležen je uporabnik, ki je izvedel spremembo\", () => {",
+                  "    const odjava = r.zapisi.find(z => z.pot === \"/api/racun/odjava\");",
+                  "    pm.expect(odjava, \"zapis odjave\").to.be.an(\"object\");",
+                  "    pm.expect(odjava.metoda).to.equal(\"POST\");",
+                  "    pm.expect(odjava.uporabnikId).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(odjava.uspesno).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dnevnik?iskanje={{emailUporabnik}}"
+          }
+        },
+        {
+          "name": "Samo neuspešni zahtevki",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaDnevnika = {",
+                  "    type: \"object\",",
+                  "    required: [\"zapisi\", \"skupaj\", \"stran\", \"strani\"],",
+                  "    properties: { zapisi: { type: \"array\", maxItems: 50, items: { type: \"object\",",
+                  "        required: [\"id\", \"cas\", \"uporabnikId\", \"uporabnik\", \"metoda\", \"pot\", \"akcija\", \"status\", \"uspesno\"] } } },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaDnevnika));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Negativni testi so zabeleženi kot neuspešni\", () => {",
+                  "    pm.expect(r.skupaj).to.be.above(0);",
+                  "    r.zapisi.forEach(z => { pm.expect(z.status).to.be.at.least(400); pm.expect(z.uspesno).to.be.false; });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dnevnik?samoNeuspesni=true"
+          }
+        },
+        {
+          "name": "Neveljavno obdobje (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri obdobju\", () => pm.expect(vseNapake).to.include(\"Končni datum mora biti enak ali poznejši od začetnega.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dnevnik?od=2027-02-01&do=2027-01-01"
+          }
+        },
+        {
+          "name": "Neveljavna stran (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napaka pri strani\", () => pm.expect(vseNapake).to.include(\"Stran mora biti vsaj 1.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dnevnik?stran=0"
+          }
+        },
+        {
+          "name": "Odjava administratorja po dnevniku",
           "event": [
             {
               "listen": "test",

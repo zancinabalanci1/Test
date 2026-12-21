@@ -69,6 +69,7 @@ builder.Services.AddScoped<IStatistikaService, StatistikaService>();
 builder.Services.AddScoped<IPogovoriService, PogovoriService>();
 builder.Services.AddScoped<IDogodkiService, DogodkiService>();
 builder.Services.AddScoped<IIzplacilaService, IzplacilaService>();
+builder.Services.AddScoped<IDnevnikService, DnevnikService>();
 builder.Services.AddScoped<IOceneService, OceneService>();
 
 // Ura po slovenskem času (strežnik teče v UTC, termini so po lokalnem času).
@@ -103,6 +104,9 @@ app.UseRouting();
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Revizijska sled vseh sprememb (US-41).
+app.UseMiddleware<RevizijskaSledMiddleware>();
 
 // Health check (uporablja ga Azure)
 app.MapGet("/health", () => Results.Ok("Healthy"));

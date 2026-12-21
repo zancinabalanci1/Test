@@ -1,0 +1,80 @@
+@model DnevnikViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Revizijska sled";
+    var f = Model.Filter;
+    var r = Model.Rezultat;
+    var inv = CultureInfo.InvariantCulture;
+    object Stran(int stran) => new { f.Iskanje, Od = f.Od?.ToString("yyyy-MM-dd", inv), Do = f.Do?.ToString("yyyy-MM-dd", inv), f.SamoNeuspesni, Stran = stran };
+}
+
+<h1 class="h3 mb-1"><i class="bi bi-journal-text"></i> Revizijska sled</h1>
+<p class="text-muted">
+    Vse spremembe v sistemu (oddaje obrazcev in klici API, ki ustvarjajo, spreminjajo ali brišejo podatke) z uporabnikom, časom in izidom.
+</p>
+
+<form method="get" asp-action="Index" class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <div asp-validation-summary="All" class="alert alert-danger empty-hidden"></div>
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label" for="iskanje">Uporabnik, akcija ali pot</label>
+                <input id="iskanje" name="Iskanje" value="@f.Iskanje" class="form-control" placeholder="npr. rezervacije ali uporabnik@@demo.si" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Obdobje</label>
+                <div class="input-group">
+                    <input name="Od" type="date" value="@f.Od?.ToString("yyyy-MM-dd", inv)" class="form-control" aria-label="Od" />
+                    <span class="input-group-text">do</span>
+                    <input name="Do" type="date" value="@f.Do?.ToString("yyyy-MM-dd", inv)" class="form-control" aria-label="Do" />
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="SamoNeuspesni" value="true" id="neuspesni" checked="@f.SamoNeuspesni" />
+                    <label class="form-check-label" for="neuspesni">Samo neuspešni</label>
+                </div>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Išči</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (r is not null)
+{
+    <p class="small text-muted mb-2">Zapisov: @r.Skupaj · stran @r.Stran od @r.Strani</p>
+    <div class="table-responsive card border-0 shadow-sm mb-3">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Čas</th><th>Uporabnik</th><th>Akcija</th><th>Zahtevek</th><th class="text-end">Izid</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var z in r.Zapisi)
+                {
+                    <tr>
+                        <td class="text-nowrap">@z.Cas.ToString("d. M. yyyy HH:mm:ss", inv)</td>
+                        <td>@z.Uporabnik</td>
+                        <td>@z.Akcija</td>
+                        <td><code class="small">@z.Metoda @z.Pot</code></td>
+                        <td class="text-end"><span class="badge @(z.Uspesno ? "text-bg-success" : "text-bg-danger")">@z.Status</span></td>
+                    </tr>
+                }
+                @if (r.Zapisi.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-muted">Ni zapisov, ki bi ustrezali iskanju.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (r.Strani > 1)
+    {
+        <nav aria-label="Strani dnevnika">
+            <ul class="pagination pagination-sm">
+                <li class="page-item @(r.Stran == 1 ? "disabled" : "")"><a class="page-link" href="@Url.Action("Index", Stran(r.Stran - 1))">Novejši</a></li>
+                <li class="page-item @(r.Stran == r.Strani ? "disabled" : "")"><a class="page-link" href="@Url.Action("Index", Stran(r.Stran + 1))">Starejši</a></li>
+            </ul>
+        </nav>
+    }
+}
