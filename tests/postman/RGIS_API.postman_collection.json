@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca), StatistikaApiController (statistika zasedenosti – GET /api/statistika), PogovoriApiController (klepet z upravljalcem – GET, POST /api/pogovori, POST /api/pogovori/{id}/sporocila), DogodkiApiController (javni dogodki – GET, POST /api/dogodki, objava, prijava, udeleženci) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca), StatistikaApiController (statistika zasedenosti – GET /api/statistika), PogovoriApiController (klepet z upravljalcem – GET, POST /api/pogovori, POST /api/pogovori/{id}/sporocila), DogodkiApiController (javni dogodki – GET, POST /api/dogodki, objava, prijava, udeleženci), IzplacilaApiController (izplačila upravljalcem – GET /api/izplacila) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -400,6 +400,10 @@
     },
     {
       "key": "dogodekVceraj",
+      "value": ""
+    },
+    {
+      "key": "izplacilaSkupaj",
       "value": ""
     }
   ],
@@ -15300,6 +15304,309 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/dogodki/999999"
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 Izplačila upravljalcem",
+      "description": "Upravljalec vidi mesečna izplačila za plačane rezervacije svojih prostorov: znesek, datum in status posameznega izplačila ter skupni znesek; vračila in provizija platforme so odšteta (US-32).",
+      "item": [
+        {
+          "name": "Izplačila brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/izplacila"
+          }
+        },
+        {
+          "name": "Prijava Ane za izplačila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Uporabnik nima dostopa do izplačil (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/izplacila"
+          }
+        },
+        {
+          "name": "Odjava Ane pred izplačili",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava upravljalca za izplačila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Izplačila upravljalca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaIzplacil = {",
+                  "    type: \"object\",",
+                  "    required: [\"izplacila\", \"izplacano\", \"vCakanju\", \"skupaj\"],",
+                  "    properties: { izplacila: { type: \"array\", items: { type: \"object\",",
+                  "        required: [\"obdobje\", \"od\", \"do\", \"placil\", \"bruto\", \"vracila\", \"provizija\", \"znesek\", \"status\", \"datumIzplacila\"],",
+                  "        properties: { status: { enum: [\"VObracunu\", \"Pripravljeno\", \"Izplacano\"] } } } } },",
+                  "};",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaIzplacil));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Plačila rezervacij so obračunana\", () => pm.expect(p.izplacila.length).to.be.above(0));",
+                  "pm.test(\"Znesek posameznega izplačila je pravilen\", () => p.izplacila.forEach(i => {",
+                  "    pm.expect(i.provizija).to.be.closeTo((i.bruto - i.vracila) * 0.05, 0.006);",
+                  "    pm.expect(i.znesek).to.be.closeTo(i.bruto - i.vracila - i.provizija, 0.001);",
+                  "}));",
+                  "pm.test(\"Datum izplačila je 5. dan naslednjega meseca\", () => p.izplacila.forEach(i => {",
+                  "    const od = new Date(i.od + \"T00:00:00\");",
+                  "    const datum = new Date(od.getFullYear(), od.getMonth() + 1, 5);",
+                  "    const p2 = n => String(n).padStart(2, \"0\");",
+                  "    pm.expect(i.datumIzplacila).to.equal(datum.getFullYear() + \"-\" + p2(datum.getMonth() + 1) + \"-05\");",
+                  "}));",
+                  "pm.test(\"Tekoči mesec je v obračunu\", () => {",
+                  "    const d = new Date();",
+                  "    const obdobje = d.getFullYear() + \"-\" + String(d.getMonth() + 1).padStart(2, \"0\");",
+                  "    const tekoci = p.izplacila.find(i => i.obdobje === obdobje);",
+                  "    pm.expect(tekoci, \"izplačilo za tekoči mesec\").to.be.an(\"object\");",
+                  "    pm.expect(tekoci.status).to.equal(\"VObracunu\");",
+                  "});",
+                  "pm.test(\"Skupni znesek je pravilen\", () => {",
+                  "    const vsota = p.izplacila.reduce((a, i) => a + i.znesek, 0);",
+                  "    pm.expect(p.skupaj).to.be.closeTo(vsota, 0.001);",
+                  "    pm.expect(p.skupaj).to.be.closeTo(p.izplacano + p.vCakanju, 0.001);",
+                  "});",
+                  "pm.test(\"Izplačila so razvrščena od najnovejšega\", () => {",
+                  "    const obdobja = p.izplacila.map(i => i.obdobje);",
+                  "    pm.expect(obdobja).to.eql([...obdobja].sort().reverse());",
+                  "});",
+                  "pm.collectionVariables.set(\"izplacilaSkupaj\", p.skupaj);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/izplacila"
+          }
+        },
+        {
+          "name": "Odjava upravljalca po izplačilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava administratorja za izplačila",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailAdmin\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Administrator vidi izplačila vseh prostorov",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Skupaj vsaj toliko kot upravljalec\", () => pm.expect(pm.response.json().skupaj).to.be.at.least(Number(pm.collectionVariables.get(\"izplacilaSkupaj\")) - 0.001));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/izplacila"
+          }
+        },
+        {
+          "name": "Odjava administratorja po izplačilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
           }
         }
       ]

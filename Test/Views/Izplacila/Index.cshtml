@@ -1,0 +1,83 @@
+@model PregledIzplacil
+@using System.Globalization
+@{
+    ViewData["Title"] = "Izplačila";
+    var slo = new CultureInfo("sl-SI");
+    var inv = CultureInfo.InvariantCulture;
+    string Barva(StatusIzplacila s) => s switch
+    {
+        StatusIzplacila.Izplacano => "text-bg-success",
+        StatusIzplacila.Pripravljeno => "text-bg-warning",
+        _ => "text-bg-secondary"
+    };
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="NadzornaPlosca" asp-action="Index">Nadzorna plošča</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Izplačila</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-1"><i class="bi bi-cash-coin"></i> Izplačila</h1>
+<p class="text-muted">
+    Plačila rezervacij vaših prostorov se obračunajo po mesecih. Od prejetih plačil se odštejejo izvedena vračila in
+    provizija platforme (@((IzplacilaService.Provizija * 100).ToString("0", inv)) %), znesek pa je izplačan @IzplacilaService.DanIzplacila. dan naslednjega meseca.
+</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Že izplačano</div>
+            <div class="fs-3 fw-semibold text-success">@EPostaBesedila.Znesek(Model.Izplacano)</div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Čaka na izplačilo</div>
+            <div class="fs-3 fw-semibold">@EPostaBesedila.Znesek(Model.VCakanju)</div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Skupaj vsa izplačila</div>
+            <div class="fs-3 fw-semibold">@EPostaBesedila.Znesek(Model.Skupaj)</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="table-responsive card border-0 shadow-sm">
+    <table class="table align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Obdobje</th>
+                <th class="text-end">Plačil</th>
+                <th class="text-end">Prejeto</th>
+                <th class="text-end">Vračila</th>
+                <th class="text-end">Provizija</th>
+                <th class="text-end">Znesek izplačila</th>
+                <th>Datum izplačila</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var i in Model.Izplacila)
+            {
+                <tr>
+                    <td class="text-capitalize">@i.Od.ToString("MMMM yyyy", slo)</td>
+                    <td class="text-end">@i.Placil</td>
+                    <td class="text-end">@EPostaBesedila.Znesek(i.Bruto)</td>
+                    <td class="text-end">@(i.Vracila > 0 ? "−" + EPostaBesedila.Znesek(i.Vracila) : "–")</td>
+                    <td class="text-end">−@EPostaBesedila.Znesek(i.Provizija)</td>
+                    <td class="text-end fw-semibold">@EPostaBesedila.Znesek(i.Znesek)</td>
+                    <td>@i.DatumIzplacila.ToString("d. M. yyyy", inv)</td>
+                    <td><span class="badge @Barva(i.Status)">@i.Status.PrikaznoIme()</span></td>
+                </tr>
+            }
+            @if (Model.Izplacila.Count == 0)
+            {
+                <tr><td colspan="8" class="text-muted">Za vaše prostore še ni prejetih plačil.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
