@@ -40,6 +40,10 @@ namespace Test.Data
 
         public DbSet<SporociloPogovora> SporocilaPogovorov => Set<SporociloPogovora>();
 
+        public DbSet<Dogodek> Dogodki => Set<Dogodek>();
+
+        public DbSet<PrijavaNaDogodek> PrijaveNaDogodke => Set<PrijavaNaDogodek>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -203,6 +207,19 @@ namespace Test.Data
             });
 
             builder.Entity<SporociloPogovora>(entity => entity.HasIndex(s => new { s.PogovorId, s.Poslano }));
+
+            builder.Entity<Dogodek>(entity =>
+            {
+                // Prijave se izbrišejo skupaj z dogodkom; uporabnik je na dogodek prijavljen največ enkrat (US-37).
+                entity.HasMany(d => d.Prijave)
+                    .WithOne(p => p.Dogodek)
+                    .HasForeignKey(p => p.DogodekId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(d => d.Zacetek);
+            });
+
+            builder.Entity<PrijavaNaDogodek>(entity => entity.HasIndex(p => new { p.DogodekId, p.UporabnikId }).IsUnique());
         }
     }
 }

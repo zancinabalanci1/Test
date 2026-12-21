@@ -1,0 +1,106 @@
+@model DogodekViewModel
+@using System.Globalization
+@{
+    var d = Model.Dogodek;
+    ViewData["Title"] = d.Naziv;
+    var slo = new CultureInfo("sl-SI");
+    var minil = d.Zacetek <= DateTime.Now;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Dogodki</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@d.Naziv</li>
+    </ol>
+</nav>
+
+@if (TempData[Test.Controllers.DogodkiController.KljucSporocila] is string sporocilo)
+{
+    <div class="alert alert-success"><i class="bi bi-check-circle"></i> @sporocilo</div>
+}
+@if (TempData[Test.Controllers.DogodkiController.KljucNapake] is string napaka)
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> @napaka</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <h1 class="h3 mb-1">@d.Naziv</h1>
+                    @if (!d.Objavljen)
+                    {
+                        <span class="badge text-bg-secondary">osnutek</span>
+                    }
+                </div>
+                <div class="text-muted mb-1"><i class="bi bi-calendar-event"></i> @d.Zacetek.ToString("dddd, d. MMMM yyyy 'ob' HH:mm", slo)</div>
+                <div class="text-muted mb-1"><i class="bi bi-geo-alt"></i> @d.Lokacija</div>
+                <div class="text-muted mb-3"><i class="bi bi-person"></i> Organizator: @d.Organizator</div>
+                <p style="white-space: pre-wrap">@d.Opis</p>
+            </div>
+        </div>
+
+        @if (Model.Udelezenci is not null)
+        {
+            <h2 class="h5 mt-4">Prijavljeni udeleženci <span class="badge text-bg-primary">@Model.Udelezenci.Count</span></h2>
+            <div class="table-responsive card border-0 shadow-sm">
+                <table class="table mb-0 align-middle">
+                    <thead class="table-light"><tr><th>#</th><th>Ime</th><th>E-pošta</th><th>Prijavljen</th></tr></thead>
+                    <tbody>
+                        @for (var i = 0; i < Model.Udelezenci.Count; i++)
+                        {
+                            var u = Model.Udelezenci[i];
+                            <tr><td>@(i + 1)</td><td>@u.Ime</td><td>@u.Email</td><td>@u.Prijavljeno.ToString("d. M. yyyy HH:mm", CultureInfo.InvariantCulture)</td></tr>
+                        }
+                        @if (Model.Udelezenci.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-muted">Na dogodek se še ni nihče prijavil.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="fs-4 fw-semibold">@d.Prijavljenih <span class="fs-6 fw-normal text-muted">prijavljenih</span></div>
+                @if (d.ProstihMest is int prosta)
+                {
+                    <div class="text-muted">od @d.NajvecUdelezencev mest · @(prosta > 0 ? $"še {prosta} prostih" : "zasedeno")</div>
+                }
+                else
+                {
+                    <div class="text-muted">brez omejitve števila udeležencev</div>
+                }
+            </div>
+            <div class="card-footer bg-white border-0 d-grid gap-2 pb-3">
+                @if (d.SemOrganizator && !d.Objavljen)
+                {
+                    <form asp-action="Objavi" asp-route-id="@d.Id" method="post" class="d-grid">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-megaphone"></i> Objavi dogodek</button>
+                    </form>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-controller="Racun" asp-action="Prijava" asp-route-returnUrl="@Context.Request.Path" class="btn btn-primary">Prijavite se v račun za prijavo na dogodek</a>
+                }
+                else if (d.SemPrijavljen && !minil)
+                {
+                    <div class="text-success small"><i class="bi bi-check-circle"></i> Na dogodek ste prijavljeni.</div>
+                    <form asp-action="Odjava" asp-route-id="@d.Id" method="post" class="d-grid">
+                        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Odjava z dogodka</button>
+                    </form>
+                }
+                else if (!d.SemOrganizator && !minil && d.Objavljen)
+                {
+                    <form asp-action="Prijava" asp-route-id="@d.Id" method="post" class="d-grid">
+                        <button type="submit" class="btn btn-primary" disabled="@(d.ProstihMest <= 0)"><i class="bi bi-person-plus"></i> Prijava na dogodek</button>
+                    </form>
+                }
+                <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Vsi dogodki</a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,28 @@
+@model DogodekDto
+@using System.Globalization
+<div class="card border-0 shadow-sm h-100">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <a asp-action="Podrobnosti" asp-route-id="@Model.Id" class="fw-semibold fs-5">@Model.Naziv</a>
+            @if (!Model.Objavljen)
+            {
+                <span class="badge text-bg-secondary">osnutek</span>
+            }
+            else if (Model.SemPrijavljen)
+            {
+                <span class="badge text-bg-success">prijavljeni</span>
+            }
+        </div>
+        <div class="small text-muted mt-1"><i class="bi bi-calendar-event"></i> @Model.Zacetek.ToString("dddd, d. M. yyyy 'ob' HH:mm", new CultureInfo("sl-SI"))</div>
+        <div class="small text-muted"><i class="bi bi-geo-alt"></i> @Model.Lokacija</div>
+        <p class="small mt-2 mb-0">@(Model.Opis.Length > 160 ? Model.Opis[..157] + "…" : Model.Opis)</p>
+    </div>
+    <div class="card-footer bg-white border-0 small text-muted">
+        <i class="bi bi-people"></i> @Model.Prijavljenih prijavljenih
+        @if (Model.ProstihMest is int prosta)
+        {
+            <span>· @(prosta > 0 ? $"še {prosta} prostih mest" : "zasedeno")</span>
+        }
+        · organizator @Model.Organizator
+    </div>
+</div>

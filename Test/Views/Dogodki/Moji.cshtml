@@ -1,0 +1,30 @@
+@model IReadOnlyList<DogodekDto>
+@{
+    ViewData["Title"] = "Moji dogodki";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Dogodki</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Moji dogodki</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1"><i class="bi bi-person-badge"></i> Moji dogodki</h1>
+        <p class="text-muted mb-0">Dogodki, ki jih organizirate, skupaj z osnutki in preteklimi dogodki.</p>
+    </div>
+    <a asp-action="Nov" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nov dogodek</a>
+</div>
+
+<div class="row g-3">
+    @foreach (var d in Model)
+    {
+        <div class="col-md-6 col-xl-4"><partial name="_Kartica" model="d" /></div>
+    }
+    @if (Model.Count == 0)
+    {
+        <div class="col-12 text-muted">Niste še organizirali nobenega dogodka.</div>
+    }
+</div>

@@ -67,6 +67,7 @@ builder.Services.AddScoped<IIzvozService, IzvozService>();
 builder.Services.AddScoped<INadzornaPloscaService, NadzornaPloscaService>();
 builder.Services.AddScoped<IStatistikaService, StatistikaService>();
 builder.Services.AddScoped<IPogovoriService, PogovoriService>();
+builder.Services.AddScoped<IDogodkiService, DogodkiService>();
 builder.Services.AddScoped<IOceneService, OceneService>();
 
 // Ura po slovenskem času (strežnik teče v UTC, termini so po lokalnem času).

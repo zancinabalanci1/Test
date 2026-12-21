@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "845affef-40af-5a34-ab94-9b20ea9ee20a",
     "name": "RGIS – Rezervacije športnih prostorov (REST API)",
-    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca), StatistikaApiController (statistika zasedenosti – GET /api/statistika), PogovoriApiController (klepet z upravljalcem – GET, POST /api/pogovori, POST /api/pogovori/{id}/sporocila) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
+    "description": "Funkcionalni testi REST API-ja aplikacije za rezervacijo športnih prostorov.\n\nPokrivajo kontrolerje ProstoriApiController (GET, POST, PUT, DELETE /api/prostori), RezervacijeApiController (oddaja, potrjevanje, zavrnitev in preklic rezervacij), ObvestilaApiController (obvestila in opomniki – GET, PUT, DELETE /api/obvestila), BlokadeApiController (blokade terminov – GET, POST, DELETE /api/prostori/{id}/blokade), EPostaApiController (poslana potrdila – GET /api/eposta), PriljubljeniApiController (priljubljeni prostori – GET, POST, DELETE /api/priljubljeni), PlacilaApiController (spletno plačilo – GET, POST /api/placila), VracilaApiController (vračilo denarja – GET /api/vracila/placila, POST /api/vracila), UrnikApiController (delovni čas in cenik – GET, PUT /api/prostori/{id}/urnik, POST, PUT, DELETE /api/prostori/{id}/cenik), OceneApiController (ocene prostorov – GET, POST /api/prostori/{id}/ocene, DELETE /api/prostori/{id}/ocene/moja), PravilaApiController (pravila uporabe – GET, PUT /api/prostori/{id}/pravila), VerifikacijaApiController (registracija in potrditev e-pošte – POST /api/racun/registracija, /api/racun/verifikacija), PrijaveApiController (prijave neustreznih vsebin – GET, POST /api/prijave, PUT /api/prijave/{id}/resitev), RocniVnosApiController (ročni vnos rezervacije – POST /api/rezervacije/rocni-vnos), PonavljajoceApiController (ponavljajoče rezervacije – POST /api/rezervacije/ponavljajoce, /preveri), CakalnaListaApiController (čakalna lista – GET, POST, DELETE /api/cakalna-lista), IzvozApiController (izvoz rezervacij v Excel – GET /api/rezervacije/izvoz), NadzornaPloscaApiController (nadzorna plošča – GET /api/nadzorna-plosca), StatistikaApiController (statistika zasedenosti – GET /api/statistika), PogovoriApiController (klepet z upravljalcem – GET, POST /api/pogovori, POST /api/pogovori/{id}/sporocila), DogodkiApiController (javni dogodki – GET, POST /api/dogodki, objava, prijava, udeleženci) in RacunApiController (prijava, odjava, trenutni uporabnik) s pozitivnimi in negativnimi scenariji.\n\nZahtevki se izvajajo po vrsti in si podatke podajajo prek spremenljivk zbirke. Uporabljajo demo račune, ki jih aplikacija ustvari ob zagonu (geslo Demo1234).\n\nLokalni zagon: newman run tests/postman/RGIS_API.postman_collection.json (privzeti baseUrl je http://localhost:5001; cevovod ga prepiše z --env-var baseUrl=http://localhost:8080)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -388,6 +388,18 @@
     },
     {
       "key": "pogovorId",
+      "value": ""
+    },
+    {
+      "key": "dogodekId",
+      "value": ""
+    },
+    {
+      "key": "dogodekZacetek",
+      "value": ""
+    },
+    {
+      "key": "dogodekVceraj",
       "value": ""
     }
   ],
@@ -14294,6 +14306,1000 @@
             "method": "POST",
             "header": [],
             "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Javni dogodki",
+      "description": "Organizator ustvari dogodek z nazivom, opisom, lokacijo in datumom, ga objavi, uporabniki se nanj prijavijo in odjavijo, organizator vidi seznam prijavljenih; osnutke vidi samo organizator (US-37).",
+      "item": [
+        {
+          "name": "Javni seznam dogodkov brez prijave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Seznam je tabela\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki"
+          }
+        },
+        {
+          "name": "Ustvarjanje dogodka brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cez = (dni, ura) => { const d = new Date(); d.setDate(d.getDate() + dni); d.setHours(ura, 0, 0, 0);",
+                  "    const p = n => String(n).padStart(2, \"0\");",
+                  "    return d.getFullYear() + \"-\" + p(d.getMonth() + 1) + \"-\" + p(d.getDate()) + \"T\" + p(d.getHours()) + \":00:00\"; };",
+                  "pm.collectionVariables.set(\"dogodekZacetek\", cez(7, 18));",
+                  "pm.collectionVariables.set(\"dogodekVceraj\", cez(-1, 18));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dogodki",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Odprti turnir v badmintonu\",\n  \"opis\": \"Rekreativni turnir dvojic za vse starosti. Loparje dobite na licu mesta.\",\n  \"lokacija\": \"Športna dvorana Lent, Maribor\",\n  \"zacetek\": \"{{dogodekZacetek}}\",\n  \"najvecUdelezencev\": 1,\n  \"objavi\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Prijava organizatorja (Marko)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Organizator ustvari dogodek kot osnutek",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const cez = (dni, ura) => { const d = new Date(); d.setDate(d.getDate() + dni); d.setHours(ura, 0, 0, 0);",
+                  "    const p = n => String(n).padStart(2, \"0\");",
+                  "    return d.getFullYear() + \"-\" + p(d.getMonth() + 1) + \"-\" + p(d.getDate()) + \"T\" + p(d.getHours()) + \":00:00\"; };",
+                  "pm.collectionVariables.set(\"dogodekZacetek\", cez(7, 18));",
+                  "pm.collectionVariables.set(\"dogodekVceraj\", cez(-1, 18));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaDogodka = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"naziv\", \"opis\", \"lokacija\", \"zacetek\", \"najvecUdelezencev\", \"prijavljenih\", \"prostihMest\", \"objavljen\", \"organizator\", \"semOrganizator\", \"semPrijavljen\"],",
+                  "    properties: { id: { type: \"integer\" }, prijavljenih: { type: \"integer\", minimum: 0 }, objavljen: { type: \"boolean\" } },",
+                  "};",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaDogodka));",
+                  "pm.test(\"Podatki dogodka so shranjeni\", () => {",
+                  "    pm.expect(d.naziv).to.equal(\"Odprti turnir v badmintonu\");",
+                  "    pm.expect(d.lokacija).to.equal(\"Športna dvorana Lent, Maribor\");",
+                  "    pm.expect(d.zacetek).to.equal(pm.collectionVariables.get(\"dogodekZacetek\"));",
+                  "    pm.expect(d.najvecUdelezencev).to.equal(1);",
+                  "    pm.expect(d.prostihMest).to.equal(1);",
+                  "});",
+                  "pm.test(\"Osnutek organizatorja\", () => {",
+                  "    pm.expect(d.objavljen).to.be.false;",
+                  "    pm.expect(d.semOrganizator).to.be.true;",
+                  "    pm.expect(d.organizator).to.equal(\"Marko Kranjc\");",
+                  "});",
+                  "pm.test(\"Location kaže na dogodek\", () => pm.expect(pm.response.headers.get(\"Location\")).to.equal(\"/api/dogodki/\" + d.id));",
+                  "pm.collectionVariables.set(\"dogodekId\", d.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dogodki",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Odprti turnir v badmintonu\",\n  \"opis\": \"Rekreativni turnir dvojic za vse starosti. Loparje dobite na licu mesta.\",\n  \"lokacija\": \"Športna dvorana Lent, Maribor\",\n  \"zacetek\": \"{{dogodekZacetek}}\",\n  \"najvecUdelezencev\": 1,\n  \"objavi\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dogodek v preteklosti (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Začetek dogodka mora biti v prihodnosti.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dogodki",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"naziv\": \"Odprti turnir v badmintonu\",\n  \"opis\": \"Rekreativni turnir dvojic za vse starosti. Loparje dobite na licu mesta.\",\n  \"lokacija\": \"Športna dvorana Lent, Maribor\",\n  \"zacetek\": \"{{dogodekVceraj}}\",\n  \"najvecUdelezencev\": 1,\n  \"objavi\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dogodek brez naziva in lokacije (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400 – neveljavni podatki\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Odgovor je ProblemDetails s seznamom napak\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.equal(400);",
+                  "    pm.expect(json).to.have.property(\"errors\");",
+                  "    pm.expect(json.errors).to.be.an(\"object\").that.is.not.empty;",
+                  "});",
+                  "const kljuciNapak = Object.keys(pm.response.json().errors || {}).map(k => k.toLowerCase());",
+                  "const vseNapake = Object.values(pm.response.json().errors || {}).flat().join(\" \");",
+                  "pm.test(\"Napake pri obveznih podatkih\", () => {",
+                  "    pm.expect(vseNapake).to.include(\"Vnesite naziv dogodka.\");",
+                  "    pm.expect(vseNapake).to.include(\"Vnesite lokacijo dogodka.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/dogodki",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"opis\": \"Brez naziva.\",\n  \"zacetek\": \"{{dogodekZacetek}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Osnutek ni na javnem seznamu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Osnutka ni na seznamu\", () => pm.expect(pm.response.json().map(x => x.id)).to.not.include(Number(pm.collectionVariables.get(\"dogodekId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki"
+          }
+        },
+        {
+          "name": "Odjava organizatorja pred objavo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava Ane za dogodke",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ana ne vidi osnutka (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Dogodek ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}"
+          }
+        },
+        {
+          "name": "Ana se ne more prijaviti na osnutek (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Dogodek ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/prijava"
+          }
+        },
+        {
+          "name": "Ana ne more objaviti tujega dogodka (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Dogodek ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/objava"
+          }
+        },
+        {
+          "name": "Odjava Ane pred objavo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Ponovna prijava organizatorja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Organizator objavi dogodek",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaDogodka = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"naziv\", \"opis\", \"lokacija\", \"zacetek\", \"najvecUdelezencev\", \"prijavljenih\", \"prostihMest\", \"objavljen\", \"organizator\", \"semOrganizator\", \"semPrijavljen\"],",
+                  "    properties: { id: { type: \"integer\" }, prijavljenih: { type: \"integer\", minimum: 0 }, objavljen: { type: \"boolean\" } },",
+                  "};",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaDogodka));",
+                  "pm.test(\"Dogodek je objavljen\", () => pm.expect(d.objavljen).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/objava"
+          }
+        },
+        {
+          "name": "Ponovna objava (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Dogodek je že objavljen.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/objava"
+          }
+        },
+        {
+          "name": "Organizator se ne more prijaviti na svoj dogodek (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Na svoj dogodek se ne morete prijaviti.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/prijava"
+          }
+        },
+        {
+          "name": "Odjava organizatorja po objavi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava Ane na dogodek",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUporabnik}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Objavljen dogodek je na javnem seznamu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().find(x => x.id === Number(pm.collectionVariables.get(\"dogodekId\")));",
+                  "pm.test(\"Dogodek je na seznamu\", () => {",
+                  "    pm.expect(d).to.be.an(\"object\");",
+                  "    pm.expect(d.semPrijavljen).to.be.false;",
+                  "    pm.expect(d.prijavljenih).to.equal(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki"
+          }
+        },
+        {
+          "name": "Ana se prijavi na dogodek",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaDogodka = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"naziv\", \"opis\", \"lokacija\", \"zacetek\", \"najvecUdelezencev\", \"prijavljenih\", \"prostihMest\", \"objavljen\", \"organizator\", \"semOrganizator\", \"semPrijavljen\"],",
+                  "    properties: { id: { type: \"integer\" }, prijavljenih: { type: \"integer\", minimum: 0 }, objavljen: { type: \"boolean\" } },",
+                  "};",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaDogodka));",
+                  "pm.test(\"Ana je prijavljena\", () => {",
+                  "    pm.expect(d.semPrijavljen).to.be.true;",
+                  "    pm.expect(d.prijavljenih).to.equal(1);",
+                  "    pm.expect(d.prostihMest).to.equal(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/prijava"
+          }
+        },
+        {
+          "name": "Ponovna prijava (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Na dogodek ste že prijavljeni.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/prijava"
+          }
+        },
+        {
+          "name": "Ana ne vidi seznama udeležencev (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Dogodek ureja drug organizator.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/udelezenci"
+          }
+        },
+        {
+          "name": "Ana se odjavi z dogodka",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaDogodka = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"naziv\", \"opis\", \"lokacija\", \"zacetek\", \"najvecUdelezencev\", \"prijavljenih\", \"prostihMest\", \"objavljen\", \"organizator\", \"semOrganizator\", \"semPrijavljen\"],",
+                  "    properties: { id: { type: \"integer\" }, prijavljenih: { type: \"integer\", minimum: 0 }, objavljen: { type: \"boolean\" } },",
+                  "};",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaDogodka));",
+                  "pm.test(\"Ana ni več prijavljena\", () => {",
+                  "    pm.expect(d.semPrijavljen).to.be.false;",
+                  "    pm.expect(d.prijavljenih).to.equal(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/prijava"
+          }
+        },
+        {
+          "name": "Odjava brez prijave (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Na dogodek niste prijavljeni.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/prijava"
+          }
+        },
+        {
+          "name": "Ana se ponovno prijavi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const shemaDogodka = {",
+                  "    type: \"object\",",
+                  "    required: [\"id\", \"naziv\", \"opis\", \"lokacija\", \"zacetek\", \"najvecUdelezencev\", \"prijavljenih\", \"prostihMest\", \"objavljen\", \"organizator\", \"semOrganizator\", \"semPrijavljen\"],",
+                  "    properties: { id: { type: \"integer\" }, prijavljenih: { type: \"integer\", minimum: 0 }, objavljen: { type: \"boolean\" } },",
+                  "};",
+                  "const d = pm.response.json();",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor ustreza shemi\", () => pm.response.to.have.jsonSchema(shemaDogodka));",
+                  "pm.test(\"Ana je prijavljena\", () => pm.expect(d.semPrijavljen).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/prijava"
+          }
+        },
+        {
+          "name": "Odjava Ane po prijavi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Prijava administratorja za dogodek",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailAdmin\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailAdmin}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Dogodek je zaseden (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Dogodek je zaseden, prostih mest ni več.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/prijava"
+          }
+        },
+        {
+          "name": "Odjava administratorja po dogodku",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Organizator pregleda prijave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 – prijava uspe\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Odgovor vsebuje sporočilo in e-pošto\", () => {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.sporocilo).to.equal(\"Prijava je uspela.\");",
+                  "    pm.expect(json.email).to.equal(pm.collectionVariables.get(\"emailUpravljalec\"));",
+                  "});",
+                  "pm.test(\"Strežnik nastavi piškotek za prijavo\", () => {",
+                  "    pm.expect(pm.cookies.has(\".AspNetCore.Identity.Application\")).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/racun/prijava",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{emailUpravljalec}}\",\n  \"geslo\": \"{{geslo}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Seznam prijavljenih udeležencev",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"Prijavljena je Ana\", () => {",
+                  "    pm.expect(u).to.have.lengthOf(1);",
+                  "    pm.expect(u[0].ime).to.equal(\"Ana Novak\");",
+                  "    pm.expect(u[0].email).to.equal(pm.collectionVariables.get(\"emailUporabnik\"));",
+                  "    pm.expect(u[0]).to.have.property(\"prijavljeno\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/{{dogodekId}}/udelezenci"
+          }
+        },
+        {
+          "name": "Moji dogodki organizatorja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dogodek je med mojimi\", () => {",
+                  "    const d = pm.response.json().find(x => x.id === Number(pm.collectionVariables.get(\"dogodekId\")));",
+                  "    pm.expect(d.semOrganizator).to.be.true;",
+                  "    pm.expect(d.prijavljenih).to.equal(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/moji"
+          }
+        },
+        {
+          "name": "Odjava organizatorja po dogodkih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204 – odjava brez vsebine\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Telo odgovora je prazno\", () => pm.expect(pm.response.text()).to.be.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/racun/odjava"
+          }
+        },
+        {
+          "name": "Neobstoječ dogodek (negativni)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Sporočilo napake\", () => pm.expect(pm.response.json().title).to.equal(\"Dogodek ne obstaja.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/dogodki/999999"
           }
         }
       ]
